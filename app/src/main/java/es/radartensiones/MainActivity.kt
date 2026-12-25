@@ -2,6 +2,7 @@ package es.radartensiones
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -17,6 +18,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         val ajustes = Ajustes.de(intent)
+        if (intent.hasExtra("motor")) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) // solo en pruebas
         setContent { PantallaMapa(ajustes) }
     }
 }
