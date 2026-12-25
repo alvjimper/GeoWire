@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Radar de tensiones</string>
+    <string name="datos_hasta">Conflictos hasta el %1$s</string>
+    <string name="isobaras_titulo">Densidad de eventos violentos</string>
+    <string name="isobaras_fechas">Del %1$s al %2$s</string>
+    <string name="como_leerlo">Cómo leerlo</string>
+    <string name="cerrar">Cerrar</string>
+    <string name="ver_detalle">Ver cómo se lee el mapa</string>
+    <string name="ocultar_detalle">Ocultar la explicación</string>
+    <string name="isobaras_lectura">Cuantos más anillos y más juntos, más eventos mortales, o más graves, se han registrado en esa zona. Las curvas no siguen las fronteras ni miden la tensión de un país. Al acercar el mapa aparece cada evento, con un tamaño según sus muertes.</string>
+    <string name="isobaras_limites">Algunas muertes solo se conocen por país y no se pueden situar en el mapa. En Ucrania son la mayoría, así que allí las curvas se quedan cortas.</string>
+    <string name="fuente_ucdp">Fuente: UCDP Candidate Events %1$s, Universidad de Upsala. Datos provisionales, descargados el %2$s. Mapa: Natural Earth.</string>
 </resources>

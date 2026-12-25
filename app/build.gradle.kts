@@ -16,10 +16,14 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        // Pixel y emulador. En la fase 5 queda solo arm64.
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     buildTypes {
         release {
+            // Provisional: la clave propia llega en la fase 5.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -47,4 +51,11 @@ dependencies {
     implementation(libs.serialization.json)
     implementation(libs.maplibre)
     testImplementation(libs.junit)
+}
+
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed", "standardOut")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
+    }
 }
