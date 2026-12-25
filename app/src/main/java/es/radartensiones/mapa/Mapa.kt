@@ -10,10 +10,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -34,6 +37,9 @@ import org.maplibre.android.maps.Style
 
 private val INICIO = CameraPosition.Builder().target(LatLng(24.0, 32.0)).zoom(1.75).build()
 
+/** Lugar al que llevar la cámara; [margenInferior] en píxeles es lo que tapa el panel. */
+data class Encuadre(val lat: Double, val lon: Double, val margenInferior: Int)
+
 /**
  * Extras de adb para probar: --es motor vulkan|opengl, --ez medir true, --es camara lat,lon,zoom.
  * Con [motor] null decide MapLibre.
@@ -50,11 +56,19 @@ class Ajustes(val motor: String?, val medir: Boolean, val camara: CameraPosition
 }
 
 @Composable
-fun Mapa(datos: DatosConflictos?, ajustes: Ajustes, modifier: Modifier = Modifier) {
+fun Mapa(
+    datos: DatosConflictos?,
+    ajustes: Ajustes,
+    elegida: Int?,
+    encuadre: Encuadre?,
+    alTocar: (Int?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val contexto = LocalContext.current
     val vista = remember { crearVista(contexto, ajustes) }
     var mapa by remember { mutableStateOf<MapLibreMap?>(null) }
     var estilo by remember { mutableStateOf<Style?>(null) }
+    var listo by remember { mutableStateOf(false) }
     var yaRevelado by rememberSaveable { mutableStateOf(false) }
 
     val ciclo = LocalLifecycleOwner.current.lifecycle
@@ -95,7 +109,32 @@ fun Mapa(datos: DatosConflictos?, ajustes: Ajustes, modifier: Modifier = Modifie
         CapaConflictos.anadir(e, d, visible = !animar)
         yaRevelado = true
         if (animar) CapaConflictos.revelar(e)
+        listo = true
         if (ajustes.medir) mapa?.let { medirFps(it, ajustes.motor) }
+    }
+
+    LaunchedEffect(estilo, listo, elegida) { if (listo) estilo?.let { CapaConflictos.destacar(it, elegida) } }
+
+    LaunchedEffect(mapa, encuadre) {
+        val m = mapa ?: return@LaunchedEffect
+        val e = encuadre ?: return@LaunchedEffect
+        val camara = CameraPosition.Builder().target(LatLng(e.lat, e.lon)).zoom(3.4)
+            .padding(0.0, 0.0, 0.0, e.margenInferior.toDouble()).build()
+        m.animateCamera(CameraUpdateFactory.newCameraPosition(camara), if (ValueAnimator.areAnimatorsEnabled()) 600 else 1)
+    }
+
+    val margenTacto = with(LocalDensity.current) { 22.dp.toPx() }
+    val tocar by rememberUpdatedState(alTocar)
+    DisposableEffect(mapa) {
+        val oyente = MapLibreMap.OnMapClickListener { punto ->
+            mapa?.let { m ->
+                val p = m.projection.toScreenLocation(punto)
+                tocar(CapaConflictos.familiaEn(m, p.x, p.y, margenTacto))
+            }
+            true
+        }
+        mapa?.addOnMapClickListener(oyente)
+        onDispose { mapa?.removeOnMapClickListener(oyente) }
     }
 
     AndroidView(factory = { vista }, modifier = modifier)

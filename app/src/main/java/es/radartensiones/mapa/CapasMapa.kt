@@ -1,18 +1,25 @@
 package es.radartensiones.mapa
 
-import es.radartensiones.calculo.Curva
+import android.graphics.RectF
+import es.radartensiones.calculo.Familia
+import es.radartensiones.calculo.Familias
 import es.radartensiones.calculo.Isobaras
 import es.radartensiones.calculo.Ventana
 import es.radartensiones.datos.EventoUcdp
+import es.radartensiones.datos.PaisUcdp
 import java.util.Locale
 import kotlinx.coroutines.delay
+import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.interpolate
 import org.maplibre.android.style.expressions.Expression.linear
 import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.stop
+import org.maplibre.android.style.expressions.Expression.switchCase
+import org.maplibre.android.style.expressions.Expression.toColor
 import org.maplibre.android.style.expressions.Expression.zoom
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
@@ -26,40 +33,45 @@ import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
+import org.maplibre.android.style.layers.PropertyFactory.lineSortKey
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.TransitionOptions
 import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 
-/** Lo que la capa de conflictos necesita dibujar, ya en GeoJSON. */
-class DatosConflictos(val isobaras: String, val puntos: String)
+/** Lo que la capa de conflictos necesita dibujar: las cifras de cada familia y su GeoJSON. */
+class DatosConflictos(val familias: List<Familia>, val isobaras: String, val puntos: String)
 
-fun prepararConflictos(eventos: List<EventoUcdp>, ventana: Ventana) = DatosConflictos(
-    isobaras = Isobaras.calcular(eventos, ventana).aGeoJson(),
-    puntos = coleccion(
-        eventos.asSequence().filter { it.situable }.mapNotNull { e ->
-            val muertes = ventana.muertes(e)
-            if (muertes <= 0) null
-            else rasgo("""{"type":"Point","coordinates":[${e.lon},${e.lat}]}""", """"muertes":${n(muertes)}""")
-        },
-    ),
-)
+fun prepararConflictos(eventos: List<EventoUcdp>, ventana: Ventana, paises: List<PaisUcdp>): DatosConflictos {
+    val familias = Familias.agrupar(eventos, ventana, paises)
+    return DatosConflictos(
+        familias = familias,
+        isobaras = coleccion(
+            familias.asSequence().flatMap { f ->
+                Isobaras.calcular(f.eventos, ventana).asSequence().map { c ->
+                    val puntos = c.puntos.joinToString(",") { "[${n(it.lon)},${n(it.lat)}]" }
+                    rasgo("""{"type":"LineString","coordinates":[$puntos]}""", """"nivel":${c.nivel},${f.props()}""")
+                }
+            },
+        ),
+        puntos = coleccion(
+            familias.asSequence().flatMap { f ->
+                f.eventos.asSequence().filter { it.situable }.map { e ->
+                    rasgo("""{"type":"Point","coordinates":[${e.lon},${e.lat}]}""", """"muertes":${n(ventana.muertes(e))},${f.props()}""")
+                }
+            },
+        ),
+    )
+}
 
+private fun Familia.props() = """"familia":$id,"color":"$color""""
 private fun n(x: Double) = String.format(Locale.ROOT, "%.3f", x)
 private fun rasgo(geometria: String, props: String) =
     """{"type":"Feature","properties":{$props},"geometry":$geometria}"""
 private fun coleccion(rasgos: Sequence<String>) =
     rasgos.joinToString(",", """{"type":"FeatureCollection","features":[""", "]}")
 
-private fun List<Curva>.aGeoJson() = coleccion(
-    asSequence().map { c ->
-        val puntos = c.puntos.joinToString(",") { "[${n(it.lon)},${n(it.lat)}]" }
-        rasgo("""{"type":"LineString","coordinates":[$puntos]}""", """"nivel":${c.nivel}""")
-    },
-)
-
 object CapaConflictos {
-    private const val MAGENTA = "#FF6B93"
     private const val DEBAJO_DE = "mares"
     private const val DURACION_MS = 900L
     private val ultimo = Isobaras.NIVELES.lastIndex
@@ -67,9 +79,17 @@ object CapaConflictos {
     private fun id(nivel: Int) = "isobara-$nivel"
 
     /** De cerca mandan los eventos: las curvas se retiran a un segundo plano. */
-    private fun opacidad(nivel: Int) = (0.5f + 0.5f * nivel / ultimo).let {
-        interpolate(linear(), zoom(), stop(3.6, it), stop(4.8, it * 0.35f))
+    private fun opacidad(nivel: Int, elegida: Int?) = (0.5f + 0.5f * nivel / ultimo).let {
+        interpolate(linear(), zoom(), stop(3.6, segun(elegida, it)), stop(4.8, segun(elegida, it * 0.35f)))
     }
+
+    private fun opacidadPuntos(valor: Float, elegida: Int?) =
+        interpolate(linear(), zoom(), stop(3.8, literal(0f)), stop(4.4, segun(elegida, valor)))
+
+    /** Con una familia elegida, las demás quedan casi apagadas. */
+    private fun segun(elegida: Int?, valor: Float): Expression =
+        if (elegida == null) literal(valor)
+        else switchCase(eq(get("familia"), literal(elegida)), literal(valor), literal(valor * 0.16f))
 
     fun anadir(estilo: Style, datos: DatosConflictos, visible: Boolean) {
         estilo.addSource(GeoJsonSource("isobaras", datos.isobaras, GeoJsonOptions().withTolerance(0.2f)))
@@ -78,10 +98,10 @@ object CapaConflictos {
             CircleLayer("eventos", "eventos").apply {
                 minZoom = 3.8f
                 setProperties(
-                    circleColor(MAGENTA),
-                    circleStrokeColor(MAGENTA),
-                    circleOpacity(interpolate(linear(), zoom(), stop(3.8, 0f), stop(4.4, 0.35f))),
-                    circleStrokeOpacity(interpolate(linear(), zoom(), stop(3.8, 0f), stop(4.4, 0.9f))),
+                    circleColor(toColor(get("color"))),
+                    circleStrokeColor(toColor(get("color"))),
+                    circleOpacity(opacidadPuntos(0.35f, null)),
+                    circleStrokeOpacity(opacidadPuntos(0.9f, null)),
                     circleStrokeWidth(0.8f),
                     circleRadius(
                         interpolate(
@@ -99,10 +119,12 @@ object CapaConflictos {
                 LineLayer(id(nivel), "isobaras").apply {
                     setFilter(eq(get("nivel"), literal(nivel)))
                     setProperties(
-                        lineColor(MAGENTA),
+                        lineColor(toColor(get("color"))),
+                        // Lo gris, debajo de los conflictos con color.
+                        lineSortKey(get("familia")),
                         lineJoin(Property.LINE_JOIN_ROUND),
                         lineWidth(interpolate(linear(), zoom(), stop(1, ancho), stop(5, ancho * 1.5f))),
-                        if (visible) lineOpacity(opacidad(nivel)) else lineOpacity(0f),
+                        if (visible) lineOpacity(opacidad(nivel, null)) else lineOpacity(0f),
                     )
                 },
                 DEBAJO_DE,
@@ -118,9 +140,33 @@ object CapaConflictos {
             if (!estilo.isFullyLoaded) return
             (estilo.getLayer(id(nivel)) as? LineLayer)?.apply {
                 lineOpacityTransition = TransitionOptions(fundido, 0)
-                setProperties(lineOpacity(opacidad(nivel)))
+                setProperties(lineOpacity(opacidad(nivel, null)))
             }
             if (nivel > 0) delay(paso)
         }
+    }
+
+    fun destacar(estilo: Style, elegida: Int?) {
+        if (!estilo.isFullyLoaded) return
+        for (nivel in 0..ultimo) {
+            (estilo.getLayer(id(nivel)) as? LineLayer)?.apply {
+                lineOpacityTransition = TransitionOptions(180, 0)
+                setProperties(lineOpacity(opacidad(nivel, elegida)))
+            }
+        }
+        (estilo.getLayer("eventos") as? CircleLayer)?.setProperties(
+            circleOpacity(opacidadPuntos(0.35f, elegida)),
+            circleStrokeOpacity(opacidadPuntos(0.9f, elegida)),
+        )
+    }
+
+    /** Familia bajo el dedo: manda un evento visible y, si no lo hay, la curva más interior. */
+    fun familiaEn(mapa: MapLibreMap, x: Float, y: Float, margen: Float): Int? {
+        val zona = RectF(x - margen, y - margen, x + margen, y + margen)
+        fun buscar(vararg capas: String) = mapa.queryRenderedFeatures(zona, *capas)
+        val rasgo = (if (mapa.cameraPosition.zoom >= 4.0) buscar("eventos") else emptyList())
+            .maxByOrNull { it.getNumberProperty("muertes").toDouble() }
+            ?: buscar(*Array(ultimo + 1, ::id)).maxByOrNull { it.getNumberProperty("nivel").toInt() }
+        return rasgo?.getNumberProperty("familia")?.toInt()
     }
 }

@@ -1,6 +1,7 @@
 package es.radartensiones.mapa
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -8,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,33 +20,45 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.graphics.toColorInt
 import es.radartensiones.R
+import es.radartensiones.calculo.Familia
+import es.radartensiones.calculo.Familias
 import es.radartensiones.calculo.Ventana
 import es.radartensiones.datos.CopiaUcdp
+import es.radartensiones.datos.PaisUcdp
 import es.radartensiones.tema.Letra
 import es.radartensiones.tema.Noche
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -61,79 +75,186 @@ private val sombra = Shadow(Noche.MarProfundo, blurRadius = 14f)
 private class Conflictos(val version: String, val descargado: LocalDate, val ventana: Ventana, val datos: DatosConflictos)
 
 private suspend fun cargar(contexto: Context) = withContext(Dispatchers.Default) {
-    val copia = CopiaUcdp.leer(contexto.assets.open("datos/ucdp.json").bufferedReader().use { it.readText() })
+    fun leer(archivo: String) = contexto.assets.open("datos/$archivo").bufferedReader().use { it.readText() }
+    val copia = CopiaUcdp.leer(leer("ucdp.json"))
     val ventana = Ventana.de90Dias(copia.hasta)
-    Conflictos(copia.version, copia.descargado, ventana, prepararConflictos(copia.eventos, ventana))
+    Conflictos(copia.version, copia.descargado, ventana, prepararConflictos(copia.eventos, ventana, PaisUcdp.leer(leer("paises_ucdp.json"))))
 }
 
 @Composable
 fun PantallaMapa(ajustes: Ajustes) {
     val contexto = LocalContext.current.applicationContext
     val conflictos by produceState<Conflictos?>(null) { value = cargar(contexto) }
+    var elegida by rememberSaveable { mutableStateOf<Int?>(null) }
+    var abierto by rememberSaveable { mutableStateOf(false) }
+    var encuadre by remember { mutableStateOf<Encuadre?>(null) }
+    val alto = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val margen = with(LocalDensity.current) { 200.dp.roundToPx() }
+
+    BackHandler(abierto || elegida != null) { if (abierto) abierto = false else elegida = null }
 
     Box(Modifier.fillMaxSize().background(Noche.MarProfundo)) {
-        Mapa(conflictos?.datos, ajustes, Modifier.fillMaxSize())
+        Mapa(
+            conflictos?.datos, ajustes, elegida, encuadre,
+            alTocar = { elegida = it; abierto = false },
+            modifier = Modifier.fillMaxSize(),
+        )
         Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.app_name), Modifier.semantics { heading() }, Noche.Papel, style = Letra.titulo.copy(shadow = sombra))
             conflictos?.let {
                 Text(stringResource(R.string.datos_hasta, LARGA.format(it.ventana.hasta)), color = Noche.Papel, style = Letra.etiqueta.copy(shadow = sombra))
             }
         }
-        conflictos?.let { Leyenda(it, Modifier.align(Alignment.BottomCenter)) }
+        conflictos?.let { c ->
+            Panel(
+                c, elegida, abierto, alto * 0.5f,
+                alAbrir = { abierto = it },
+                alElegir = { f ->
+                    elegida = f?.id
+                    abierto = false
+                    f?.takeIf { it.id != Familias.RESTO }?.centro()?.let { (lat, lon) -> encuadre = Encuadre(lat, lon, margen) }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
 }
 
+/** Mediana de sus eventos: cae en el foco principal aunque haya alguno suelto muy lejos. */
+private fun Familia.centro(): Pair<Double, Double>? {
+    val e = eventos.filter { it.situable }
+    if (e.isEmpty()) return null
+    return e.map { it.lat }.sorted()[e.size / 2] to e.map { it.lon }.sorted()[e.size / 2]
+}
+
 @Composable
-private fun Leyenda(c: Conflictos, modifier: Modifier) {
-    var abierta by rememberSaveable { mutableStateOf(false) }
+private fun Panel(
+    c: Conflictos,
+    elegida: Int?,
+    abierto: Boolean,
+    altoMaximo: Dp,
+    alAbrir: (Boolean) -> Unit,
+    alElegir: (Familia?) -> Unit,
+    modifier: Modifier,
+) {
+    val familia = c.datos.familias.firstOrNull { it.id == elegida }
     Column(
         modifier
             .fillMaxWidth()
             .background(Noche.MarProfundo, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .clickable(
-                onClickLabel = stringResource(if (abierta) R.string.ocultar_detalle else R.string.ver_detalle),
-                role = Role.Button,
-            ) { abierta = !abierta }
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .windowInsetsPadding(WindowInsets.navigationBars),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            MuestraIsobaras(Modifier.size(44.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.isobaras_titulo), color = Noche.Papel, style = Letra.lectura)
-                Text(
-                    stringResource(R.string.isobaras_fechas, CORTA.format(c.ventana.desde), LARGA.format(c.ventana.hasta)),
-                    color = Noche.Bruma, style = Letra.etiqueta,
-                )
-            }
-            Text(stringResource(if (abierta) R.string.cerrar else R.string.como_leerlo), color = Noche.Conflictos, style = Letra.etiqueta)
-        }
-        AnimatedVisibility(abierta) {
-            Column(
-                Modifier.padding(top = 16.dp).heightIn(max = 340.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+        if (familia != null && !abierto) {
+            Ficha(familia, c.ventana, alVerTodos = { alElegir(null) })
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        onClickLabel = stringResource(if (abierto) R.string.ocultar_detalle else R.string.ver_detalle),
+                        role = Role.Button,
+                    ) { alAbrir(!abierto) }
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(stringResource(R.string.isobaras_lectura), color = Noche.Papel, style = Letra.lectura)
-                Text(stringResource(R.string.isobaras_limites), color = Noche.Papel, style = Letra.lectura)
-                Text(
-                    stringResource(R.string.fuente_ucdp, c.version, LARGA.format(c.descargado)),
-                    color = Noche.Bruma, style = Letra.etiqueta,
-                )
+                MuestraFamilias(c.datos.familias, Modifier.size(44.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.familias_titulo), color = Noche.Papel, style = Letra.lectura)
+                    Text(stringResource(R.string.familias_resumen), color = Noche.Bruma, style = Letra.etiqueta)
+                }
+                Text(stringResource(if (abierto) R.string.cerrar else R.string.ver_lista), color = Noche.Papel, style = Letra.etiqueta)
+            }
+        }
+        AnimatedVisibility(abierto) {
+            LazyColumn(Modifier.heightIn(max = altoMaximo), contentPadding = PaddingValues(bottom = 16.dp)) {
+                items(c.datos.familias, key = { it.id }) { Fila(it) { alElegir(it) } }
+                item {
+                    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.familias_regla), color = Noche.Papel, style = Letra.lectura)
+                        Text(stringResource(R.string.isobaras_lectura), color = Noche.Papel, style = Letra.lectura)
+                        Text(stringResource(R.string.isobaras_limites), color = Noche.Papel, style = Letra.lectura)
+                        Text(stringResource(R.string.fuente_ucdp, c.version, LARGA.format(c.descargado)), color = Noche.Bruma, style = Letra.etiqueta)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun MuestraIsobaras(modifier: Modifier) = Canvas(modifier) {
-    for (i in 0..3) {
-        val f = 1f - i * 0.25f
-        val t = Size(size.width * f, size.height * f * 0.8f)
-        drawOval(
-            Noche.Conflictos.copy(alpha = 0.5f + 0.16f * i),
-            topLeft = Offset((size.width - t.width) * 0.55f, (size.height - t.height) * 0.45f),
-            size = t,
-            style = Stroke((0.9f + 0.3f * i).dp.toPx()),
-        )
+private fun Familia.titulo() = if (id == Familias.RESTO) stringResource(R.string.familia_resto) else nombre
+
+private fun cifra(n: Int): String = NumberFormat.getIntegerInstance(ESPANOL).format(n)
+
+@Composable
+private fun Fila(f: Familia, alPulsar: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = alPulsar).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Anillos(f.tinta(), Modifier.size(26.dp))
+        Column(Modifier.weight(1f)) {
+            Text(f.titulo(), color = Noche.Papel, style = Letra.lectura)
+            Text(
+                if (f.id == Familias.RESTO) stringResource(R.string.familia_resto_nota) else f.actores.take(3).joinToString(", "),
+                color = Noche.Bruma, style = Letra.etiqueta, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(pluralStringResource(R.plurals.muertes, f.muertes, cifra(f.muertes)), color = Noche.Papel, style = Letra.etiqueta)
+    }
+}
+
+@Composable
+private fun Ficha(f: Familia, v: Ventana, alVerTodos: () -> Unit) {
+    Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Anillos(f.tinta(), Modifier.size(32.dp))
+            Text(f.titulo(), Modifier.weight(1f).semantics { heading() }, Noche.Papel, style = Letra.titulo.copy(fontSize = 18.sp, lineHeight = 23.sp))
+            Text(
+                stringResource(R.string.ver_todos),
+                Modifier.clickable(role = Role.Button, onClick = alVerTodos).padding(horizontal = 12.dp, vertical = 15.dp),
+                Noche.Papel, style = Letra.etiqueta,
+            )
+        }
+        Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                pluralStringResource(R.plurals.muertes, f.muertes, cifra(f.muertes)) + " " +
+                    stringResource(R.string.rango, cifra(f.baja), cifra(f.alta)),
+                color = Noche.Papel, style = Letra.lectura,
+            )
+            Text(
+                if (f.id == Familias.RESTO) stringResource(R.string.familia_resto_detalle) else f.actores.joinToString(", "),
+                color = Noche.Papel, style = Letra.lectura,
+            )
+            Text(
+                stringResource(R.string.ficha_fuente, CORTA.format(v.desde), LARGA.format(v.hasta)),
+                color = Noche.Bruma, style = Letra.etiqueta,
+            )
+        }
+    }
+}
+
+private fun Familia.tinta() = Color(color.toColorInt())
+
+@Composable
+private fun Anillos(color: Color, modifier: Modifier) = Canvas(modifier) {
+    for (i in 0..2) {
+        drawCircle(color.copy(alpha = 0.6f + 0.2f * i), radius = size.minDimension / 2 * (1f - i * 0.33f), style = Stroke((1.1f + 0.4f * i).dp.toPx()))
+    }
+}
+
+/** Miniatura de la capa: focos de colores distintos que se rozan sin mezclarse. */
+@Composable
+private fun MuestraFamilias(familias: List<Familia>, modifier: Modifier) {
+    val tintas = familias.filter { it.id != Familias.RESTO }.take(3).map { it.tinta() }
+    Canvas(modifier) {
+        val lugares = listOf(Offset(0.32f, 0.36f), Offset(0.7f, 0.3f), Offset(0.56f, 0.72f))
+        tintas.zip(lugares).forEach { (tinta, l) ->
+            for (i in 0..2) {
+                drawCircle(tinta.copy(alpha = 0.6f + 0.2f * i), size.minDimension * (0.28f - 0.09f * i), Offset(l.x * size.width, l.y * size.height), style = Stroke((1f + 0.35f * i).dp.toPx()))
+            }
+        }
     }
 }
