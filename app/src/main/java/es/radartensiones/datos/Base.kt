@@ -148,7 +148,7 @@ abstract class Datos {
         Evento::class, MesUcdp::class, PrensaDia::class, Sancionados::class, Eleccion::class, PasoDia::class, Indicador::class,
         PaisTexto::class, Resumen::class, Titular::class, Abierto::class, Estado::class, Noticia::class, EstadoCanal::class,
     ],
-    version = 3, // 2: Palestina, separada de Israel en los eventos. 3: noticias
+    version = 4, // 2: Palestina, separada de Israel en los eventos. 3: noticias. 4: Sáhara Occidental, separado de Marruecos
     exportSchema = false,
 )
 abstract class Base : RoomDatabase() {

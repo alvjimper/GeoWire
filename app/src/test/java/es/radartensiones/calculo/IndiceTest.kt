@@ -82,6 +82,10 @@ class IndiceTest {
         assertEquals(6660, Real.paises.gwPorLugar(666, "", 32.22, 35.25))
         assertEquals(666, Real.paises.gwPorLugar(666, "", 32.08, 34.78))
         assertEquals(651, Real.paises.gwPorLugar(651, "", 31.5, 34.45))
+        // El Aaiún y Tifariti, a ambos lados del muro; Tarfaya y Rabat son Marruecos.
+        assertEquals(6000, Real.paises.gwPorLugar(600, "", 27.15, -13.2)); assertEquals(6000, Real.paises.gwPorLugar(600, "", 26.16, -10.57))
+        assertEquals(600, Real.paises.gwPorLugar(600, "", 27.9, -12.9)); assertEquals(600, Real.paises.gwPorLugar(600, "", 34.02, -6.83))
+        assertEquals("ESH", Real.paises.porGw(6000)?.iso)
         // Taybeh, en Israel: el contorno aproximado la dejaba dentro de Cisjordania.
         assertEquals(666, Real.paises.gwPorLugar(666, "Central district", 32.2667, 35.0103))
         assertTrue(real("PSE").muertes!!.ahora > real("ISR").muertes!!.ahora)

@@ -159,7 +159,7 @@ class Nombres(paises: Paises) {
 
         val ALIAS_ES = listOf(
             "EE.UU." to "USA", "EE. UU." to "USA", "EE UU" to "USA", "EEUU" to "USA", "Washington" to "USA", "Kiev" to "UKR", "Kyiv" to "UKR", "Moscú" to "RUS", "Kremlin" to "RUS",
-            "Pekín" to "CHN", "Teherán" to "IRN", "Gaza" to "PSE", "Cisjordania" to "PSE", "Myanmar" to "MMR", "Mali" to "MLI", "Líbano" to "LBN", "Arabia Saudita" to "SAU", "Irak" to "IRQ", "Iraq" to "IRQ",
+            "Pekín" to "CHN", "Teherán" to "IRN", "Gaza" to "PSE", "Cisjordania" to "PSE", "Sahara Occidental" to "ESH", "Myanmar" to "MMR", "Mali" to "MLI", "Líbano" to "LBN", "Arabia Saudita" to "SAU", "Irak" to "IRQ", "Iraq" to "IRQ",
             "República Democrática del Congo" to "COD", "RDC" to "COD", "RD Congo" to "COD", "Reino Unido" to "GBR", "Londres" to "GBR", "Bielorrusia" to "BLR", "Caracas" to "VEN", "La Habana" to "CUB",
             "Congo" to "", "República del Congo" to "COG", // A secas suele ser la R. D. del Congo: no se adivina.
             "Nuevo México" to "", "Golfo de México" to "", "golfo de México" to "", "Golfo de Guinea" to "", "golfo de Guinea" to "", "Irlanda del Norte" to "GBR", "Washington Post" to "",

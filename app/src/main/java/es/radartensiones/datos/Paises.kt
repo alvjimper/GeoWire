@@ -11,9 +11,9 @@ class Pais(
 )
 
 /** Única tabla de equivalencias: UCDP usa Gleditsch-Ward, GDELT usa FIPS 10-4 y OpenSanctions, ISO2. */
-class Paises private constructor(val lista: List<Pais>, private val fipsIgnorados: Set<String>, private val iso2Ignorados: Set<String>, private val palestina: List<List<List<Double>>>) {
+class Paises private constructor(val lista: List<Pais>, private val fipsIgnorados: Set<String>, private val iso2Ignorados: Set<String>, private val palestina: List<List<List<Double>>>, private val sahara: List<List<List<Double>>>) {
     @Serializable
-    private class Bruto(val paises: List<Pais>, val fipsIgnorados: Set<String>, val iso2Ignorados: Set<String>, val palestina: List<List<List<Double>>>)
+    private class Bruto(val paises: List<Pais>, val fipsIgnorados: Set<String>, val iso2Ignorados: Set<String>, val palestina: List<List<List<Double>>>, val sahara: List<List<List<Double>>>)
 
     private val iso = lista.associateBy { it.iso }
     private val gw = lista.flatMap { p -> p.gw.map { it to p } }.toMap()
@@ -33,7 +33,9 @@ class Paises private constructor(val lista: List<Pais>, private val fipsIgnorado
      * UCDP incluye Gaza y Cisjordania en Israel. Aquí cuentan aparte, según la [region] que da UCDP.
      * Solo si no la da (en el mar) o no es conocida se mira el punto: el contorno es aproximado y roza pueblos israelíes.
      */
+    /** UCDP incluye también el Sáhara Occidental en Marruecos. */
     fun gwPorLugar(gw: Int, region: String, lat: Double, lon: Double): Int = when {
+        gw == MARRUECOS && sahara.any { dentro(it, lat, lon) } -> SAHARA
         gw != ISRAEL -> gw
         region.contains("gaza", true) || region.contains("west bank", true) -> PALESTINA
         region.endsWith("district", true) -> ISRAEL
@@ -54,7 +56,9 @@ class Paises private constructor(val lista: List<Pais>, private val fipsIgnorado
         private const val ISRAEL = 666
         /** Código propio: Gleditsch-Ward no da ninguno a Palestina. */
         const val PALESTINA = 6660
+        private const val MARRUECOS = 600
+        const val SAHARA = 6000
 
-        fun leer(texto: String): Paises = Json.decodeFromString<Bruto>(texto).let { Paises(it.paises, it.fipsIgnorados, it.iso2Ignorados, it.palestina) }
+        fun leer(texto: String): Paises = Json.decodeFromString<Bruto>(texto).let { Paises(it.paises, it.fipsIgnorados, it.iso2Ignorados, it.palestina, it.sahara) }
     }
 }
