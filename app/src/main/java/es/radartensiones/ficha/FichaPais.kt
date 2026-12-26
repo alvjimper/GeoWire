@@ -71,10 +71,16 @@ private val IDIOMAS = mapOf(
 
 private enum class Carga { BUSCANDO, LISTA, FALLO }
 
+/** Wikidata da Jerusalén como capital de Israel; la ONU no la reconoce (resolución 478) y tampoco ha declarado otra. */
+const val SIN_CAPITAL = "ISR"
+
+/** Quita del resumen de Wikipedia la frase que da una capital que la ONU no reconoce. */
+fun sinCapital(texto: String) = texto.split(Regex("(?<=[.!?])\\s+(?=\\p{Lu})")).filterNot { it.contains("capital", true) }.joinToString(" ")
+
 /** Capital y región, bajo el nombre. */
 @Composable
 fun subtitulo(p: Pais, k: Contenido): String = listOfNotNull(
-    k.textos[p.iso]?.capital?.takeIf { it.isNotEmpty() }, REGIONES[p.region]?.let { stringResource(it) },
+    if (p.iso == SIN_CAPITAL) stringResource(R.string.embajadas_tel_aviv) else k.textos[p.iso]?.capital?.takeIf { it.isNotEmpty() }, REGIONES[p.region]?.let { stringResource(it) },
 ).joinToString(" · ")
 
 @Composable
@@ -103,7 +109,9 @@ fun FichaPais(p: Pais, c: Conflictos, k: Contenido, alElegir: (Seleccion) -> Uni
         }
         citas.firstOrNull()?.let { Principal(stringResource(R.string.frase_eleccion, it.tipo().lowercase(), it.cuando())) }
         resumen?.let {
-            Principal(it.texto, Modifier.padding(top = 6.dp))
+            val omite = p.iso == SIN_CAPITAL && sinCapital(it.texto) != it.texto
+            Principal(if (omite) sinCapital(it.texto) else it.texto, Modifier.padding(top = 6.dp))
+            if (omite) Secundario(stringResource(R.string.resumen_sin_capital))
             if (it.url.isNotEmpty()) Enlace(stringResource(R.string.wikipedia), it.url)
         }
     }
@@ -318,7 +326,8 @@ private fun DatosBasicos(p: Pais, k: Contenido) {
     val t = k.textos[p.iso]
     if (i.isEmpty() && t == null) return
     Seccion(stringResource(R.string.basicos)) {
-        t?.capital?.takeIf { it.isNotEmpty() }?.let { Dato(stringResource(R.string.capital), it) }
+        if (p.iso == SIN_CAPITAL) Dato(stringResource(R.string.capital), stringResource(R.string.capital_israel), stringResource(R.string.capital_israel_nota))
+        else t?.capital?.takeIf { it.isNotEmpty() }?.let { Dato(stringResource(R.string.capital), it) }
         t?.gobierno?.takeIf { it.isNotEmpty() }?.let { Dato(stringResource(R.string.gobierno), it) }
         i["poblacion"]?.let { Dato(stringResource(R.string.poblacion), magnitud(it.valor), "${it.anio}") }
         i["pib"]?.let { Dato(stringResource(R.string.pib), magnitud(it.valor) + (if (it.valor >= 1e6) " de" else "") + " dólares", "${it.anio}") }

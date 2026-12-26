@@ -31,6 +31,11 @@ class TerritoriosTest {
 
     private fun de(lat: Double, lon: Double) = paises.filter { (_, p) -> p.any { dentro(it[0].jsonArray, lon, lat) } }.map { it.first }
 
+    @Test fun `el resumen de Israel no da a Jerusalen por capital`() {
+        val t = "Israel es un Estado. Limita con Siria. La capital —con reconocimiento limitado— es Jerusalén. Tel Aviv es su centro económico."
+        assertEquals("Israel es un Estado. Limita con Siria. Tel Aviv es su centro económico.", es.radartensiones.ficha.sinCapital(t))
+    }
+
     @Test fun `cada ciudad cae en el territorio que reconoce la ONU`() {
         for ((iso, lugares) in mapOf(
             "ESH" to listOf(27.15 to -13.2, 26.74 to -11.67, 26.16 to -10.57), // El Aaiún, Smara, Tifariti
@@ -39,6 +44,7 @@ class TerritoriosTest {
             "ISR" to listOf(32.08 to 34.8, 32.79 to 35.5, 31.25 to 34.79), // Tel Aviv, Tiberíades, Beerseba
             "SYR" to listOf(33.27 to 35.77, 33.12 to 35.82), // Majdal Shams y Quneitra, en el Golán
             "UKR" to listOf(44.95 to 34.1, 48.0 to 37.8), "CYP" to listOf(35.33 to 33.32, 34.7 to 33.0), "SOM" to listOf(9.56 to 44.06, 2.05 to 45.3),
+            "COM" to listOf(-12.82 to 45.15), "MUS" to listOf(-20.3 to 57.55), // Mayotte
         )) for ((lat, lon) in lugares) assertEquals("$lat, $lon", listOf(iso), de(lat, lon))
     }
 }
