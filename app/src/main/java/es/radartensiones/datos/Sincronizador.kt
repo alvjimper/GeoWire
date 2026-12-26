@@ -135,7 +135,7 @@ class Sincronizador(private val base: Base, private val paises: Paises, private 
             datos.ponerResumen(Ficha.leerResumen(red.texto(Ficha.urlResumen(articulo)), iso, ahora))
         }
         if (ahora - (previo?.titulares ?: 0) > 3 * HORA) intentar {
-            val t = Ficha.leerTitulares(red.texto(Ficha.urlTitulares(pais)), pais)
+            val t = Ficha.leerTitulares(red.texto(Ficha.urlTitulares(pais)), pais, paises)
             base.transaccion { quitarTitulares(iso); ponerTitulares(t); ponerAbierto(Abierto(iso, ahora, ahora)) }
         }
         return bien

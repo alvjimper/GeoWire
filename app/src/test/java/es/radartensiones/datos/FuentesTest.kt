@@ -11,6 +11,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -119,16 +120,16 @@ class FuentesTest {
         assertEquals(mapOf(202610 to 10, 202611 to 30), l.serie.associate { it.mes to it.mejor })
     }
 
-    private val cabecera = "id,latitude,longitude,best,low,high,date_start,date_end,where_prec,country_id,type_of_violence,conflict_new_id,side_a,side_b\n"
+    private val cabecera = "id,latitude,longitude,best,low,high,date_start,date_end,where_prec,country_id,type_of_violence,conflict_new_id,side_a,side_b,adm_1\n"
 
     @Test fun `un codigo de pais desconocido se ve, no se ignora`() {
-        val e = assertThrows(Anomalia::class.java) { Ucdp.leer((cabecera + "1,1,1,1,1,1,2026-11-01,2026-11-01,1,9999,1,1,a,b\n").byteInputStream(), p) }
+        val e = assertThrows(Anomalia::class.java) { Ucdp.leer((cabecera + "1,1,1,1,1,1,2026-11-01,2026-11-01,1,9999,1,1,a,b,\n").byteInputStream(), p) }
         assertTrue(e.message!!.contains("9999"))
     }
 
     @Test fun `UCDP sin novedades no descarga nada y un archivo pequeno se rechaza`() = runTest {
         val url = "https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_0_11.csv"
-        val red = Falsa(mapOf(url to cabecera + "1,1,1,1,1,1,2026-11-01,2026-11-01,1,625,1,1,a,b\n", Ucdp.PAGINA to "<a href=\"$url\">"))
+        val red = Falsa(mapOf(url to cabecera + "1,1,1,1,1,1,2026-11-01,2026-11-01,1,625,1,1,a,b,\n", Ucdp.PAGINA to "<a href=\"$url\">"))
         assertNull(Ucdp.bajar(red, p, setOf("GEDEvent_v26_0_11.csv"), emptyList(), emptyList(), hoy))
         assertTrue(runCatching { Ucdp.bajar(red, p, emptySet(), emptyList(), emptyList(), hoy) }.exceptionOrNull() is Anomalia)
         assertTrue(runCatching { Ucdp.bajar(Falsa(mapOf(Ucdp.PAGINA to "en obras")), p, emptySet(), emptyList(), emptyList(), hoy) }.exceptionOrNull() is Anomalia)
@@ -224,9 +225,20 @@ class FuentesTest {
     @Test fun `los titulares nombran el pais y no repiten el teletipo`() {
         fun a(t: String, u: String) = """{"url":"https://$u","title":"$t","seendate":"20261226T091635Z","domain":"$u","language":"ENGLISH"}"""
         val largo = "Sudan talks resume in Geneva after months of stalemate and pressure"
-        val t = Ficha.leerTitulares("""{"articles":[${a("$largo – Uno", "a.com")},${a("$largo - Dos", "b.com")},${a("Christmas message", "c.com")}]}""", p.porIso("SDN")!!)
+        val t = Ficha.leerTitulares("""{"articles":[${a("$largo – Uno", "a.com")},${a("$largo - Dos", "b.com")},${a("Christmas message", "c.com")}]}""", p.porIso("SDN")!!, p)
         assertEquals(listOf("a.com"), t.map { it.medio }); assertEquals(dia("2026-12-26"), t[0].dia)
-        assertEquals(0, Ficha.leerTitulares("{}", p.porIso("SDN")!!).size)
+        assertEquals(0, Ficha.leerTitulares("{}", p.porIso("SDN")!!, p).size)
+    }
+
+    @Test fun `un titular de otro lugar con nombre parecido no vale`() {
+        fun n(iso: String, t: String) = Ficha.nombra(t, p.porIso(iso)!!, p)
+        assertFalse(n("MEX", "High wind warning issued for parts of New Mexico and Texas"))
+        assertTrue(n("MEX", "Mexico and New Mexico sign water deal"))
+        assertFalse(n("NER", "Nigeria swears in new army chief")); assertTrue(n("NER", "Niger closes border"))
+        assertFalse(n("OMN", "Woman rescued in Romania")); assertFalse(n("SDN", "South Sudan talks stall")); assertFalse(n("GIN", "Papua New Guinea floods"))
+        assertTrue(n("IRN", "Irans navy issues warning")); assertTrue(n("CHN", "China raises tariffs")); assertTrue(n("COD", "DR Congos capital floods"))
+        assertFalse(n("COG", "Democratic Republic of Congo votes"))
+        assertTrue(Ficha.urlTitulares(p.porIso("IRN")!!).endsWith("query=Iran")); assertTrue(Ficha.urlTitulares(p.porIso("ZAF")!!).contains("%22South"))
     }
 
     // Copia inicial

@@ -69,3 +69,12 @@ private fun DrawScope.rombo(cae: Boolean, c: Offset, r: Float) {
     drawPath(p, if (cae) Noche.MarProfundo else Noche.Rutas)
     drawPath(p, if (cae) Noche.Rutas else Noche.MarProfundo, style = Stroke(1.6.dp.toPx()))
 }
+
+@Composable
+fun Lupa(modifier: Modifier) = Canvas(modifier) {
+    val g = 2.dp.toPx()
+    val r = size.minDimension * 0.36f
+    drawCircle(Noche.Papel, r, Offset(r + g / 2, r + g / 2), style = Stroke(g))
+    val d = r + g / 2 + r * 0.71f
+    drawLine(Noche.Papel, Offset(d, d), Offset(size.width, size.height), g * 1.2f)
+}

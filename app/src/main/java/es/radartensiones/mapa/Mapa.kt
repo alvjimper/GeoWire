@@ -37,14 +37,14 @@ import org.maplibre.android.maps.Style
 
 private val INICIO = CameraPosition.Builder().target(LatLng(24.0, 32.0)).zoom(1.75).build()
 
-/** Lugar al que llevar la cámara; [margenInferior] en píxeles es lo que tapa el panel. */
-data class Encuadre(val lat: Double, val lon: Double, val margenInferior: Int)
+/** Lo que debe quedar en el centro de la pantalla. */
+data class Encuadre(val lat: Double, val lon: Double, val zoom: Double)
 
 /**
- * Extras de adb para probar: --es motor vulkan|opengl, --ez medir true, --es camara lat,lon,zoom, --es capas sanciones,rutas.
+ * Extras de adb para probar: --es motor vulkan|opengl, --ez medir true, --es camara lat,lon,zoom, --es capas sanciones,rutas, --es ficha SDN|chokepoint6.
  * Con [motor] null decide MapLibre.
  */
-class Ajustes(val motor: String?, val medir: Boolean, val camara: CameraPosition, val capas: Set<Capa>) {
+class Ajustes(val motor: String?, val medir: Boolean, val camara: CameraPosition, val capas: Set<Capa>, val ficha: Seleccion?) {
     companion object {
         fun de(i: Intent) = Ajustes(
             i.getStringExtra("motor"),
@@ -53,6 +53,7 @@ class Ajustes(val motor: String?, val medir: Boolean, val camara: CameraPosition
                 ?.let { (lat, lon, z) -> CameraPosition.Builder().target(LatLng(lat, lon)).zoom(z).build() } ?: INICIO,
             i.getStringExtra("capas")?.uppercase()?.split(",")?.mapNotNull { n -> Capa.entries.firstOrNull { it.name == n } }?.toSet()
                 ?: setOf(Capa.CONFLICTOS, Capa.RUTAS),
+            i.getStringExtra("ficha")?.let { Seleccion(if (it.startsWith("chokepoint")) Capa.RUTAS else null, it) },
         )
     }
 }
@@ -64,6 +65,7 @@ fun Mapa(
     activas: Set<Capa>,
     ajustes: Ajustes,
     elegida: Int?,
+    pais: String?,
     encuadre: Encuadre?,
     alTocar: (Seleccion?) -> Unit,
     modifier: Modifier = Modifier,
@@ -100,7 +102,7 @@ fun Mapa(
         val m = suspendCancellableCoroutine { c -> vista.getMapAsync { c.resume(it) } }
         m.setMinZoomPreference(1.0)
         m.setMaxZoomPreference(8.0)
-        m.setLatLngBoundsForCameraTarget(LatLngBounds.from(78.0, 180.0, -58.0, -180.0))
+        m.setLatLngBoundsForCameraTarget(LatLngBounds.from(85.0, 180.0, -75.0, -180.0))
         mapa = m
         estilo = suspendCancellableCoroutine { c ->
             m.setStyle(Style.Builder().fromUri("asset://mapa/estilo_noche.json")) { c.resume(it) }
@@ -122,11 +124,12 @@ fun Mapa(
     LaunchedEffect(estilo, activas) { mostrarCapas(estilo ?: return@LaunchedEffect, activas) }
     LaunchedEffect(estilo, listo, elegida) { if (listo) estilo?.let { CapaConflictos.destacar(it, elegida) } }
 
+    LaunchedEffect(estilo, pais) { destacarPais(estilo ?: return@LaunchedEffect, pais) }
+
     LaunchedEffect(mapa, encuadre) {
         val m = mapa ?: return@LaunchedEffect
         val e = encuadre ?: return@LaunchedEffect
-        val camara = CameraPosition.Builder().target(LatLng(e.lat, e.lon)).zoom(3.4)
-            .padding(0.0, 0.0, 0.0, e.margenInferior.toDouble()).build()
+        val camara = CameraPosition.Builder().target(LatLng(e.lat, e.lon)).zoom(e.zoom).build()
         m.animateCamera(CameraUpdateFactory.newCameraPosition(camara), if (ValueAnimator.areAnimatorsEnabled()) 600 else 1)
     }
 

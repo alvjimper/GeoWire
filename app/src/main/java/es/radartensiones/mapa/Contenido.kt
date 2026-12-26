@@ -3,6 +3,8 @@ package es.radartensiones.mapa
 import android.content.Context
 import es.radartensiones.calculo.Paso
 import es.radartensiones.calculo.Regimen
+import es.radartensiones.calculo.Tension
+import es.radartensiones.calculo.Tensiones
 import es.radartensiones.calculo.Ventana
 import es.radartensiones.calculo.citas
 import es.radartensiones.calculo.sancionados
@@ -10,7 +12,14 @@ import es.radartensiones.calculo.traficos
 import es.radartensiones.datos.Base
 import es.radartensiones.datos.Estado
 import es.radartensiones.datos.Fuente
+import es.radartensiones.datos.Indicador
+import es.radartensiones.datos.MesUcdp
+import es.radartensiones.datos.Pais
 import es.radartensiones.datos.Paises
+import es.radartensiones.datos.PaisTexto
+import es.radartensiones.datos.PaisUcdp
+import es.radartensiones.datos.PasoDia
+import es.radartensiones.datos.Sancionados
 import es.radartensiones.datos.fecha
 import es.radartensiones.datos.leerDatos
 import es.radartensiones.datos.sincronizador
@@ -22,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -56,32 +66,57 @@ fun conflictos(contexto: Context): Flow<Conflictos> = flow {
     )
 }.flowOn(Dispatchers.Default)
 
-/** Sanciones, elecciones y rutas, con los nombres de país y el estado de cada fuente. */
-class Contenido(val capas: DatosCapas, val nombres: Map<String, String>, val estados: Map<String, Estado>, val hoy: LocalDate) {
+/** Todo lo que no son curvas: capas por país, índice, y los datos de fichas y buscador. */
+class Contenido(
+    val capas: DatosCapas,
+    val paises: Map<String, Pais>,
+    /** Por el nombre que usa UCDP en los actores. */
+    val ucdp: Map<String, PaisUcdp>,
+    val tensiones: Map<String, Tension>,
+    val cambios: List<Tension>,
+    val meses: Map<Int, List<MesUcdp>>,
+    val vinculados: Map<String, Sancionados>,
+    val indicadores: Map<String, List<Indicador>>,
+    val textos: Map<String, PaisTexto>,
+    val transitos: Map<String, List<PasoDia>>,
+    val estados: Map<String, Estado>,
+    val hoy: LocalDate,
+) {
     val revisado: LocalDate = LocalDate.parse(capas.sanciones.first().regimenes.first().revisado)
+    val porTension = tensiones.values.sortedWith(compareBy({ -(it.indice?.total ?: -1) }, { it.pais.nombre }))
+    fun nombre(iso: String) = paises[iso]?.nombre ?: iso
+    fun hasta(f: Fuente): LocalDate = fecha(estados.getValue(f.name).hasta)
 }
 
 fun contenido(contexto: Context, hoy: LocalDate): Flow<Contenido> = flow {
     sembrar(contexto)
-    val nombres = Paises.leer(contexto.leerDatos("paises.json")).lista.associate { it.iso to it.nombre }
+    val tabla = Paises.leer(contexto.leerDatos("paises.json"))
+    val paises = tabla.lista
+    val ucdp = tabla.ucdp.associateBy { it.ucdp }
     val regimenes = json.decodeFromString<List<Regimen>>(contexto.leerDatos("regimenes.json"))
     val pasos = json.decodeFromString<List<Paso>>(contexto.leerDatos("pasos.json"))
     val rotulos = contexto.assets.open("mapa/rotulos.geojson").use { it.readBytes().decodeToString() }
     val lugares = json.parseToJsonElement(rotulos).jsonObject.getValue("features").jsonArray.associate { r ->
         val (lon, lat) = r.jsonObject.getValue("geometry").jsonObject.getValue("coordinates").jsonArray.map { it.jsonPrimitive.double }
         val p = r.jsonObject.getValue("properties").jsonObject
-        p.getValue("iso").jsonPrimitive.content to Lugar(lat, lon, p.getValue("rango").jsonPrimitive.int)
+        p.getValue("iso").jsonPrimitive.content to
+            Lugar(lat, lon, p.getValue("rango").jsonPrimitive.int, p.getValue("marco").jsonArray.map { it.jsonPrimitive.double })
     }
     val datos = Base.de(contexto).datos()
-    val propias = setOf(Fuente.ELECCIONES.name, Fuente.PORTWATCH.name)
     emitAll(
-        datos.observar().map { l -> l.filter { it.fuente in propias }.associateBy { it.fuente } }
-            .distinctUntilChangedBy { m -> m.values.map { Triple(it.fuente, it.exito, it.fallos) } }.map { estados ->
-                val t = traficos(datos.pasos())
-                Contenido(
-                    DatosCapas(sancionados(regimenes, hoy), citas(datos.elecciones(), hoy), pasos.map { PasoConTrafico(it, t[it.id]) }, lugares),
-                    nombres, estados, hoy,
-                )
-            },
+        datos.observar().filter { it.size == Fuente.entries.size }.distinctUntilChangedBy { l -> l.map { Triple(it.fuente, it.exito, it.fallos) } }.map { estados ->
+            val porFuente = estados.associateBy { it.fuente }
+            val filas = datos.pasos()
+            val t = traficos(filas)
+            val sanciones = sancionados(regimenes, hoy)
+            val tensiones = Tensiones.calcular(paises, datos.eventos(), fecha(porFuente.getValue(Fuente.UCDP.name).hasta), datos.prensa(), sanciones)
+            Contenido(
+                DatosCapas(sanciones, citas(datos.elecciones(), hoy), pasos.map { PasoConTrafico(it, t[it.id]) }, lugares),
+                paises.associateBy { it.iso }, ucdp, tensiones.associateBy { it.pais.iso }, Tensiones.cambios(tensiones, 6),
+                datos.serie().groupBy { it.paisGw }, datos.sancionados().associateBy { it.iso },
+                datos.indicadores().groupBy { it.iso }, datos.textos().associateBy { it.iso },
+                filas.groupBy { it.paso }.mapValues { (_, f) -> f.sortedBy { it.dia } }, porFuente, hoy,
+            )
+        },
     )
 }.flowOn(Dispatchers.Default)

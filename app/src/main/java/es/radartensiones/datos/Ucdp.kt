@@ -71,16 +71,18 @@ object Ucdp {
     fun leer(entrada: java.io.InputStream, paises: Paises): List<Evento> = Csv.leer(entrada) { c ->
         val i = listOf(
             "id", "latitude", "longitude", "best", "low", "high", "date_start", "date_end", "where_prec", "country_id",
-            "type_of_violence", "conflict_new_id", "side_a", "side_b",
+            "type_of_violence", "conflict_new_id", "side_a", "side_b", "adm_1",
         ).map(c::columna)
         c.filas().map { f ->
             fun n(k: Int) = f[i[k]].trim()
             val gw = n(9).toInt()
             // Un código desconocido detiene la carga: es mejor que perder muertes sin avisar.
             exigir(paises.porGw(gw) != null) { "código de país de UCDP sin asignar: $gw" }
+            val lat = n(1).toDouble()
+            val lon = n(2).toDouble()
             Evento(
-                n(0).toInt(), n(1).toDouble(), n(2).toDouble(), n(3).toInt(), n(4).toInt(), n(5).toInt(),
-                dia(n(6).take(10)), dia(n(7).take(10)), n(8).toInt(), gw, n(10).toInt(), n(11).toInt(), n(12), n(13),
+                n(0).toInt(), lat, lon, n(3).toInt(), n(4).toInt(), n(5).toInt(),
+                dia(n(6).take(10)), dia(n(7).take(10)), n(8).toInt(), paises.gwPorLugar(gw, f[i[14]], lat, lon), n(10).toInt(), n(11).toInt(), n(12), n(13),
             )
         }.toList()
     }

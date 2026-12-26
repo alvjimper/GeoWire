@@ -14,12 +14,15 @@ import kotlin.math.sin
 data class Ventana(val desde: LocalDate, val hasta: LocalDate) {
     val dias get() = ChronoUnit.DAYS.between(desde, hasta).toInt() + 1
 
-    /** Muertes (mejor estimación) dentro de la ventana. Un evento de varios días se reparte por igual. */
-    fun muertes(e: EventoUcdp): Double {
+    /** Muertes (mejor estimación) dentro de la ventana. */
+    fun muertes(e: EventoUcdp): Double = e.mejor * parte(e)
+
+    /** Parte del evento que cae en la ventana. Uno de varios días se reparte por igual entre ellos. */
+    fun parte(e: EventoUcdp): Double {
         val a = maxOf(e.inicio, desde)
         val b = minOf(e.fin, hasta)
         if (a > b) return 0.0
-        return e.mejor * (ChronoUnit.DAYS.between(a, b) + 1.0) / (ChronoUnit.DAYS.between(e.inicio, e.fin) + 1.0)
+        return (ChronoUnit.DAYS.between(a, b) + 1.0) / (ChronoUnit.DAYS.between(e.inicio, e.fin) + 1.0)
     }
 
     companion object {

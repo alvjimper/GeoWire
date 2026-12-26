@@ -3,6 +3,7 @@ package es.radartensiones.calculo
 import es.radartensiones.datos.EventoUcdp
 import es.radartensiones.datos.PaisUcdp
 import kotlin.math.ln
+import kotlin.math.roundToInt
 
 /** Conflictos unidos por actores comunes. [id] 0 reúne el resto, que no está relacionado entre sí. */
 class Familia(
@@ -110,20 +111,23 @@ object Familias {
     ): Familia {
         // En los datos provisionales la estimación alta puede ser menor que la mejor: se toma el rango real.
         fun suma(valor: (EventoUcdp) -> Int) =
-            g.sumOf { if (it.mejor == 0) 0.0 else ventana.muertes(it) * valor(it) / it.mejor }.toInt()
-        val actores = g.flatMap { (it.bandoA.split(", ") + it.bandoB.split(", ")).distinct() }.filter(::identificado)
-            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(4).map { (a, _) ->
-                porNombre[a.removePrefix(ESTADO)]?.takeIf { a.startsWith(ESTADO) }?.let { "Gobierno de ${it.nombre}" }
-                    ?: TRADUCCION[a] ?: a
-            }
+            g.sumOf { if (it.mejor == 0) 0.0 else ventana.muertes(it) * valor(it) / it.mejor }.roundToInt()
         return Familia(
-            id, color, nombre, actores,
-            muertes = g.sumOf(ventana::muertes).toInt(),
+            id, color, nombre, actores(g, porNombre),
+            muertes = g.sumOf(ventana::muertes).roundToInt(),
             baja = suma { minOf(it.baja, it.mejor, it.alta) },
             alta = suma { maxOf(it.baja, it.mejor, it.alta) },
             eventos = g,
         )
     }
+
+    /** Los cuatro actores con más eventos, en español cuando hay traducción asentada. */
+    fun actores(g: List<EventoUcdp>, porNombre: Map<String, PaisUcdp>): List<String> =
+        g.flatMap { (it.bandoA.split(", ") + it.bandoB.split(", ")).distinct() }.filter(::identificado)
+            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(4).map { (a, _) ->
+                porNombre[a.removePrefix(ESTADO)]?.takeIf { a.startsWith(ESTADO) }?.let { "Gobierno de ${it.nombre}" }
+                    ?: TRADUCCION[a] ?: a
+            }
 
     /** Países que reúnen al menos el 3 % de los eventos, de más a menos. */
     private fun nombre(g: List<EventoUcdp>, porCodigo: Map<Int, PaisUcdp>): String {

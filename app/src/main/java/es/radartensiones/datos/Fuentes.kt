@@ -221,10 +221,10 @@ object PortWatch {
     }
 }
 
-/** Población, PIB e inflación (Banco Mundial); capital y forma de gobierno (Wikidata). */
+/** Población, PIB e inflación (Banco Mundial); capital y forma de gobierno (Wikidata, sin las que ya terminaron: México fue un imperio). */
 object Basicos {
     val INDICADORES = mapOf("poblacion" to "SP.POP.TOTL", "pib" to "NY.GDP.MKTP.CD", "inflacion" to "FP.CPI.TOTL.ZG")
-    const val CONSULTA = """SELECT ?iso ?capitalLabel ?gobLabel ?art WHERE { ?p wdt:P298 ?iso . OPTIONAL { ?p wdt:P36 ?capital } OPTIONAL { ?p wdt:P122 ?gob } OPTIONAL { ?art schema:about ?p ; schema:isPartOf <https://es.wikipedia.org/> } SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". } }"""
+    const val CONSULTA = """SELECT ?iso ?capitalLabel ?gobLabel ?art WHERE { ?p wdt:P298 ?iso . OPTIONAL { ?p wdt:P36 ?capital } OPTIONAL { ?p p:P122 ?s . ?s ps:P122 ?gob ; a wikibase:BestRank . FILTER NOT EXISTS { ?s pq:P582 ?fin } ?gob rdfs:label ?gobLabel . FILTER(LANG(?gobLabel) = "es") } OPTIONAL { ?art schema:about ?p ; schema:isPartOf <https://es.wikipedia.org/> } SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". } }"""
     private val SIN_NOMBRE = Regex("Q\\d+")
 
     class Lote(val indicadores: List<Indicador>, val textos: List<PaisTexto>)
@@ -256,10 +256,31 @@ object Basicos {
 
 /** Resumen de Wikipedia y titulares: solo se piden al abrir la ficha de un país. */
 object Ficha {
+    /** Nombres que en inglés también son un estado o una persona: la noticia tiene que citar además otro lugar. */
+    private val DUDOSOS = mapOf("GEO" to "Tbilisi", "JOR" to "Amman", "TCD" to "Africa")
+
+    /** Ningún titular dice "People's Republic of China". */
+    private val PRENSA = mapOf(
+        "CHN" to "China", "USA" to "United States", "GBR" to "Britain", "COD" to "DR Congo", "COG" to "Republic of Congo",
+        "BHS" to "Bahamas", "GMB" to "Gambia", "BIH" to "Bosnia", "TTO" to "Trinidad",
+    )
+    private fun enPrensa(p: Pais) = PRENSA[p.iso] ?: p.ingles
+
+    /** Lugares que contienen el nombre de un país y no son ese país. Se suman los países de nombre más largo. */
+    private val AJENOS = listOf("New Mexico", "Northern Ireland", "New Jersey", "Gulf of Mexico", "Gulf of Guinea", "New Britain", "Democratic Republic of Congo")
+
+    /** El titular nombra al país como palabra entera: "Niger" no vale en "Nigeria", ni "Oman" en "woman". GDELT quita los apóstrofos: "Irans". */
+    fun nombra(titulo: String, p: Pais, paises: Paises): Boolean {
+        val nombre = enPrensa(p)
+        val largos = (paises.lista.filter { it.iso != p.iso }.map { it.ingles } + AJENOS).filter { it.length > nombre.length && it.contains(nombre, true) }
+        val limpio = largos.fold(titulo) { t, x -> t.replace(x, "", true) }
+        return Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(nombre) + "s?(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE).containsMatchIn(limpio)
+    }
+
     fun urlResumen(articulo: String) = "https://es.wikipedia.org/api/rest_v1/page/summary/" + articulo.substringAfterLast("/wiki/")
 
     fun urlTitulares(p: Pais) = "https://api.gdeltproject.org/api/v2/context/context?mode=artlist&maxrecords=75&timespan=72h&format=json&query=" +
-        codificar("\"${p.ingles}\"")
+        codificar(listOfNotNull(enPrensa(p), DUDOSOS[p.iso]).joinToString(" ") { if (' ' in it) "\"$it\"" else it }) // GDELT rechaza "Iran" entre comillas por corto.
 
     fun leerResumen(texto: String, iso: String, ahora: Long): Resumen {
         val o = objeto(texto)
@@ -269,9 +290,9 @@ object Ficha {
     }
 
     /** GDELT devuelve cualquier noticia que mencione el país: solo valen las que lo nombran en el titular. */
-    fun leerTitulares(texto: String, p: Pais): List<Titular> {
+    fun leerTitulares(texto: String, p: Pais, paises: Paises): List<Titular> {
         val articulos = objeto(texto)["articles"]?.jsonArray ?: return emptyList()
-        return articulos.map { it.jsonObject }.filter { it.texto("title").contains(p.ingles, true) && it.texto("url").startsWith("http") }
+        return articulos.map { it.jsonObject }.filter { nombra(it.texto("title"), p, paises) && it.texto("url").startsWith("http") }
             .distinctBy { a -> normal(a.texto("title")) }.distinctBy { it.texto("url") }
             .map { a ->
                 val f = a.texto("seendate")

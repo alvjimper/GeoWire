@@ -66,7 +66,7 @@ private fun sinRelleno(e: Eleccion, hoy: LocalDate): Eleccion {
 }
 
 @Serializable
-class Paso(val id: String, val nombre: String, val lat: Double, val lon: Double)
+class Paso(val id: String, val nombre: String, val lat: Double, val lon: Double, val paises: List<String>)
 
 /**
  * Barcos al día por un paso. [semana] y [mes] son medias de los últimos 7 y 28 días; [semanaAntes] y [habitual],
@@ -95,3 +95,30 @@ fun traficos(filas: List<PasoDia>): Map<String, Trafico> = filas.groupBy { it.pa
         media(fin, 28) ?: return@mapNotNull null, media(fin - 364, 28) ?: return@mapNotNull null,
     ).let { paso to it }
 }.toMap()
+
+enum class TipoBarco { PETROLEROS, CONTENEDORES, GRANELEROS, OTROS }
+
+/** Media de los 7 días que terminan en cada fecha, solo donde la semana está completa. */
+fun mediaMovil(filas: List<PasoDia>): List<Pair<Int, Double>> {
+    val porDia = filas.associate { it.dia to it.total }
+    return porDia.keys.sorted().mapNotNull { d -> (d - 6..d).mapNotNull(porDia::get).takeIf { it.size == 7 }?.let { d to it.average() } }
+}
+
+/** Medias de 7 días de los últimos [dias] y de los mismos días de la semana de hace un año. Se detiene en el primer hueco. */
+fun comparar(filas: List<PasoDia>, dias: Int): Pair<List<Double>, List<Double>> {
+    val m = mediaMovil(filas).toMap()
+    val fin = m.keys.maxOrNull() ?: return emptyList<Double>() to emptyList()
+    val pares = (0 until dias).map { m[fin - it] to m[fin - it - 364] }.takeWhile { it.first != null && it.second != null }.reversed()
+    return pares.map { it.first!! } to pares.map { it.second!! }
+}
+
+/** Barcos al día de cada tipo en los últimos 28 días y hace un año, de más a menos. */
+fun porTipo(filas: List<PasoDia>): List<Triple<TipoBarco, Double, Double>> {
+    val fin = filas.maxOf { it.dia }
+    val ahora = filas.filter { it.dia > fin - 28 }
+    val antes = filas.filter { it.dia in fin - 364 - 27..fin - 364 }
+    if (antes.isEmpty()) return emptyList()
+    return listOf<Pair<TipoBarco, (PasoDia) -> Int>>(
+        TipoBarco.PETROLEROS to { it.petroleros }, TipoBarco.CONTENEDORES to { it.contenedores }, TipoBarco.GRANELEROS to { it.graneleros }, TipoBarco.OTROS to { it.otros },
+    ).map { (t, v) -> Triple(t, ahora.map(v).average(), antes.map(v).average()) }.sortedByDescending { it.third }
+}

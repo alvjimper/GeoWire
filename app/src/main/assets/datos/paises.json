@@ -174,7 +174,7 @@
 {"iso":"PRK","nombre":"Corea del Norte","ingles":"North Korea","gw":[731],"ucdp":"","region":"Asia","fips":["KN"],"iso2":["kp"]},
 {"iso":"PRT","nombre":"Portugal","ingles":"Portugal","gw":[235],"ucdp":"","region":"Europe","fips":["PO"],"iso2":["pt"]},
 {"iso":"PRY","nombre":"Paraguay","ingles":"Paraguay","gw":[150],"ucdp":"Paraguay","region":"Americas","fips":["PA"],"iso2":["py"]},
-{"iso":"PSE","nombre":"Palestina","ingles":"Palestine","gw":[],"ucdp":"","region":"Middle East","fips":["GZ","WE"],"iso2":["ps"]},
+{"iso":"PSE","nombre":"Palestina","ingles":"Palestine","gw":[6660],"ucdp":"Palestine","region":"Middle East","fips":["GZ","WE"],"iso2":["ps"]},
 {"iso":"PYF","nombre":"Polinesia Francesa","ingles":"French Polynesia","gw":[],"ucdp":"","region":"Asia","fips":["FP"],"iso2":["pf"]},
 {"iso":"QAT","nombre":"Catar","ingles":"Qatar","gw":[694],"ucdp":"Qatar","region":"Middle East","fips":["QA"],"iso2":["qa"]},
 {"iso":"ROU","nombre":"Rumania","ingles":"Romania","gw":[360],"ucdp":"Romania","region":"Europe","fips":["RO"],"iso2":["ro"]},
@@ -235,4 +235,4 @@
 {"iso":"YEM","nombre":"Yemen","ingles":"Yemen","gw":[678],"ucdp":"Yemen (North Yemen)","region":"Middle East","fips":["YM"],"iso2":["ye"]},
 {"iso":"ZAF","nombre":"Sudáfrica","ingles":"South Africa","gw":[560],"ucdp":"South Africa","region":"Africa","fips":["SF"],"iso2":["za"]},
 {"iso":"ZMB","nombre":"Zambia","ingles":"Zambia","gw":[551],"ucdp":"Zambia","region":"Africa","fips":["ZA"],"iso2":["zm"]},
-{"iso":"ZWE","nombre":"Zimbabue","ingles":"Zimbabwe","gw":[552],"ucdp":"Zimbabwe (Rhodesia)","region":"Africa","fips":["ZI"],"iso2":["zw"]}],"fipsIgnorados":["","OC","OS","UF","UU","NM","GI","AX","DX","PF","PG","PJ","BS","EU","GO","JU","TE","IP","FQ","HQ","DQ","JQ","KQ","MQ","BQ","LQ","WQ"],"iso2Ignorados":["","eu","gi","ip","suhh","dd","csxx","yucs","zz"]}
+{"iso":"ZWE","nombre":"Zimbabue","ingles":"Zimbabwe","gw":[552],"ucdp":"Zimbabwe (Rhodesia)","region":"Africa","fips":["ZI"],"iso2":["zw"]}],"fipsIgnorados":["","OC","OS","UF","UU","NM","GI","AX","DX","PF","PG","PJ","BS","EU","GO","JU","TE","IP","FQ","HQ","DQ","JQ","KQ","MQ","BQ","LQ","WQ"],"iso2Ignorados":["","eu","gi","ip","suhh","dd","csxx","yucs","zz"],"palestina":[[[35.18,31.764],[35.053,31.817],[34.983,31.797],[34.944,31.812],[34.934,31.845],[34.969,31.914],[34.936,32.161],[34.991,32.344],[35.049,32.472],[35.193,32.554],[35.37,32.526],[35.403,32.505],[35.419,32.464],[35.491,32.421],[35.57,32.404],[35.592,32.236],[35.555,32.1],[35.551,31.986],[35.578,31.76],[35.518,31.664],[35.46,31.462],[35.412,31.463],[35.105,31.347],[34.907,31.331],[34.868,31.352],[34.854,31.403],[34.935,31.615],[35.024,31.69],[35.18,31.764]],[[34.462,31.598],[34.488,31.602],[34.538,31.556],[34.543,31.516],[34.37,31.354],[34.362,31.279],[34.256,31.192],[34.236,31.191],[34.18,31.332],[34.373,31.498],[34.462,31.598]]]}

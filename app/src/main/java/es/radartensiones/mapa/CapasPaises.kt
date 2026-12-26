@@ -24,6 +24,8 @@ import org.maplibre.android.style.expressions.Expression.zoom
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.fillAntialias
+import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
 import org.maplibre.android.style.layers.PropertyFactory.fillPattern
 import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
@@ -44,12 +46,13 @@ import org.maplibre.android.style.sources.GeoJsonSource
 
 enum class Capa { CONFLICTOS, SANCIONES, ELECCIONES, RUTAS }
 
-/** Lo que se ha tocado: familia, país o paso, según la capa. */
-data class Seleccion(val capa: Capa, val clave: String) : Serializable
+/** Lo que se ha tocado. Con [capa] nula es un país; si no, una familia de conflictos o un paso marítimo. */
+data class Seleccion(val capa: Capa?, val clave: String) : Serializable
 
 class PasoConTrafico(val paso: Paso, val trafico: Trafico?)
 
-class Lugar(val lat: Double, val lon: Double, val rango: Int)
+/** [marco]: oeste, sur, este y norte de lo principal del país. */
+class Lugar(val lat: Double, val lon: Double, val rango: Int, val marco: List<Double>)
 
 /** [lugares]: punto e importancia del rótulo de cada país. */
 class DatosCapas(val sanciones: List<Sancionado>, val citas: List<Cita>, val pasos: List<PasoConTrafico>, val lugares: Map<String, Lugar>)
@@ -88,6 +91,13 @@ fun crearCapas(estilo: Style, dibujos: Dibujos) {
         )
     }
     CapaConflictos.crear(estilo)
+    // Con un país abierto, el resto se apaga y su contorno se marca.
+    estilo.addLayerBelow(
+        FillLayer("resto", "paises").apply { setProperties(fillColor("#0B2230"), fillOpacity(0.62f), fillAntialias(false), visibility(Property.NONE)) }, "mares",
+    )
+    estilo.addLayerBelow(
+        LineLayer("elegido", "paises").apply { setProperties(lineColor("#E8F0EE"), lineWidth(1.4f), lineJoin(Property.LINE_JOIN_ROUND), visibility(Property.NONE)) }, "mares",
+    )
     for (menor in listOf(true, false)) {
         estilo.addLayerBelow(
             SymbolLayer(if (menor) "pasos-menores" else "pasos", "pasos").apply {
@@ -157,6 +167,13 @@ fun ponerCapas(estilo: Style, d: DatosCapas, dibujos: Dibujos) {
 
 private fun punto(lat: Double, lon: Double) = """{"type":"Point","coordinates":[$lon,$lat]}"""
 
+fun destacarPais(estilo: Style, iso: String?) {
+    if (!estilo.isFullyLoaded) return
+    val ver = visibility(if (iso == null) Property.NONE else Property.VISIBLE)
+    (estilo.getLayer("resto") as? FillLayer)?.apply { iso?.let { setFilter(Expression.neq(get("iso"), literal(it))) }; setProperties(ver) }
+    (estilo.getLayer("elegido") as? LineLayer)?.apply { iso?.let { setFilter(eq(get("iso"), literal(it))) }; setProperties(ver) }
+}
+
 fun mostrarCapas(estilo: Style, activas: Set<Capa>) {
     if (!estilo.isFullyLoaded) return
     for (capa in Capa.entries) {
@@ -170,13 +187,13 @@ fun mostrarCapas(estilo: Style, activas: Set<Capa>) {
     }
 }
 
-/** De lo más pequeño a lo más grande: paso, anillo, conflicto y país con sanciones. Las capas ocultas no responden. */
+/** De lo más pequeño a lo más grande: paso, anillo, conflicto y país. Las capas ocultas no responden. */
 fun loTocado(mapa: MapLibreMap, x: Float, y: Float, margen: Float): Seleccion? {
     val zona = RectF(x - margen, y - margen, x + margen, y + margen)
     fun cerca(clave: String, vararg capas: String): String? = mapa.queryRenderedFeatures(zona, *capas).firstOrNull()?.getStringProperty(clave)
     cerca("paso", "pasos", "pasos-menores")?.let { return Seleccion(Capa.RUTAS, it) }
-    cerca("iso", "citas", "citas-menores")?.let { return Seleccion(Capa.ELECCIONES, it) }
+    cerca("iso", "citas", "citas-menores")?.let { return Seleccion(null, it) }
     CapaConflictos.familiaEn(mapa, x, y, margen)?.let { return Seleccion(Capa.CONFLICTOS, "$it") }
-    return mapa.queryRenderedFeatures(android.graphics.PointF(x, y), *Trama.entries.map(::idTrama).toTypedArray()).firstOrNull()
-        ?.getStringProperty("iso")?.let { Seleccion(Capa.SANCIONES, it) }
+    return mapa.queryRenderedFeatures(android.graphics.PointF(x, y), "tierra").firstOrNull()
+        ?.getStringProperty("iso")?.takeUnless { it.startsWith("x-") }?.let { Seleccion(null, it) }
 }

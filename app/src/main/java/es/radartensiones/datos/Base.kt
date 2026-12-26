@@ -90,6 +90,8 @@ abstract class Datos {
     @Query("SELECT * FROM PaisTexto WHERE iso = :iso") abstract suspend fun texto(iso: String): PaisTexto?
     @Query("SELECT * FROM Resumen WHERE iso = :iso") abstract suspend fun resumen(iso: String): Resumen?
     @Query("SELECT * FROM Titular WHERE iso = :iso ORDER BY dia DESC") abstract suspend fun titulares(iso: String): List<Titular>
+    @Query("SELECT * FROM Resumen WHERE iso = :iso") abstract fun observarResumen(iso: String): Flow<Resumen?>
+    @Query("SELECT * FROM Titular WHERE iso = :iso ORDER BY dia DESC") abstract fun observarTitulares(iso: String): Flow<List<Titular>>
     @Query("SELECT * FROM Abierto WHERE iso = :iso") abstract suspend fun abierto(iso: String): Abierto?
     @Query("SELECT COUNT(DISTINCT iso) FROM Titular") abstract suspend fun paisesConTitulares(): Int
     @Query("SELECT * FROM Estado") abstract suspend fun estados(): List<Estado>
@@ -127,7 +129,7 @@ abstract class Datos {
         Evento::class, MesUcdp::class, PrensaDia::class, Sancionados::class, Eleccion::class, PasoDia::class, Indicador::class,
         PaisTexto::class, Resumen::class, Titular::class, Abierto::class, Estado::class,
     ],
-    version = 1,
+    version = 2, // 2: Palestina, separada de Israel en los eventos
     exportSchema = false,
 )
 abstract class Base : RoomDatabase() {
