@@ -127,5 +127,35 @@ class SincronizadorTest {
         assertTrue("crece: $tamanos", tamanos.last() <= tamanos.first() * 1.1)
     }
 
+    /** Seis meses de consultas cada hora, con titulares siempre nuevos y canales al máximo. Lo viejo se sustituye. */
+    @Test fun lasNoticiasNoSeAcumulan() = runBlocking {
+        var ahora = Instant.parse("2027-01-01T00:00:00Z")
+        var n = 0
+        val largo = "x".repeat(250)
+        val red = Responde { url ->
+            if ("lemmy" in url) """{"posts":[${(1..30).joinToString(",") { """{"post":{"id":${n++},"name":"Sudan $largo","published":"$ahora"},"counts":{"score":1,"comments":1}}""" }}]}"""
+            else "<rss><channel>" + (1..100).joinToString("") { "<item><title>Sudán ${n++} $largo</title><link>https://a/$n</link><pubDate>${java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME.format(ahora.atOffset(ZoneOffset.UTC))}</pubDate></item>" } + "</channel></rss>"
+        }
+        val tamanos = ArrayList<Long>()
+        val maximo = Noticias.POR_CANAL * (Canal.entries.size - 1) + 30
+        for (h in 1..180 * 24 / 6) { // Una de cada seis: cada consulta sustituye a la anterior, vaya con el paso que vaya.
+            ahora = ahora.plusSeconds(6 * 3600)
+            assertEquals(emptyList<Canal>(), Noticias.actualizar(base, paises, red, Clock.fixed(ahora, ZoneOffset.UTC)))
+            assertEquals(maximo, base.datos().noticias().size)
+            if (h % 60 == 0) tamanos += listOf("", "-wal", "-shm").sumOf { contexto.getDatabasePath(NOMBRE + it).length() }
+        }
+        println("RADAR noticias, tamaño cada 15 días (KB): ${tamanos.map { it / 1024 }}")
+        assertTrue("crece: $tamanos", tamanos.last() <= tamanos.first() * 1.1)
+        assertTrue("ocupa ${tamanos.max()}", tamanos.max() < 6L * 1024 * 1024)
+
+        // Sin red se conserva lo último; al volver, lo pasado de 48 horas desaparece.
+        val dias = Clock.fixed(ahora.plusSeconds(5 * 86_400), ZoneOffset.UTC)
+        assertEquals(Canal.entries.toList(), Noticias.actualizar(base, paises, Responde { throw ErrorHttp(503, "x") }, dias))
+        assertEquals(maximo, base.datos().noticias().size)
+        val soloUno = Responde { if ("euronews" in it) "<rss><item><title>Mali</title><link>https://a/z</link><pubDate>${java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME.format(ahora.plusSeconds(5 * 86_400).atOffset(ZoneOffset.UTC))}</pubDate></item></rss>" else throw ErrorHttp(503, "x") }
+        Noticias.actualizar(base, paises, soloUno, Clock.fixed(ahora.plusSeconds(6 * 86_400), ZoneOffset.UTC))
+        assertEquals(listOf("Mali"), base.datos().noticias().map { it.titulo })
+    }
+
     private companion object { const val NOMBRE = "prueba.db" }
 }

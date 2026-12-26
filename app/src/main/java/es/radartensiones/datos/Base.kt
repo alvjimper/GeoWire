@@ -68,6 +68,16 @@ class Titular(val iso: String, val url: String, val titulo: String, val medio: S
 @Entity
 class Abierto(@PrimaryKey val iso: String, val momento: Long, val titulares: Long)
 
+/** Un titular reciente. [paises] va entre comas, ",SDN,TCD,". Los votos solo existen en la comunidad. */
+@Entity(primaryKeys = ["canal", "url"])
+data class Noticia(
+    val url: String, val canal: String, val titulo: String, val momento: Long, val paises: String, val votos: Int = 0, val comentarios: Int = 0,
+)
+
+/** [etag] identifica la última respuesta: si no ha cambiado, el servidor contesta sin contenido. */
+@Entity
+data class EstadoCanal(@PrimaryKey val canal: String, val intento: Long, val exito: Long, val etag: String = "", val fallos: Int = 0)
+
 /** [intento] y [exito] en milisegundos. [version] guarda lo ya procesado, si la fuente lo necesita. */
 @Serializable
 @Entity
@@ -97,6 +107,15 @@ abstract class Datos {
     @Query("SELECT * FROM Estado") abstract suspend fun estados(): List<Estado>
     @Query("SELECT * FROM Estado") abstract fun observar(): Flow<List<Estado>>
 
+    @Query("SELECT * FROM Noticia ORDER BY momento DESC") abstract fun observarNoticias(): Flow<List<Noticia>>
+    @Query("SELECT * FROM Noticia ORDER BY momento DESC") abstract suspend fun noticias(): List<Noticia>
+    @Query("SELECT * FROM EstadoCanal") abstract fun observarCanales(): Flow<List<EstadoCanal>>
+    @Query("SELECT * FROM EstadoCanal") abstract suspend fun canales(): List<EstadoCanal>
+
+    @Insert abstract suspend fun ponerNoticias(x: List<Noticia>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun ponerCanal(x: EstadoCanal)
+    @Query("DELETE FROM Noticia WHERE canal = :canal") abstract suspend fun quitarNoticias(canal: String)
+    @Query("DELETE FROM Noticia WHERE momento < :desde") abstract suspend fun recortarNoticias(desde: Long)
     @Insert abstract suspend fun ponerEventos(x: List<Evento>)
     @Insert abstract suspend fun ponerSerie(x: List<MesUcdp>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun ponerPrensa(x: List<PrensaDia>)
@@ -127,9 +146,9 @@ abstract class Datos {
 @Database(
     entities = [
         Evento::class, MesUcdp::class, PrensaDia::class, Sancionados::class, Eleccion::class, PasoDia::class, Indicador::class,
-        PaisTexto::class, Resumen::class, Titular::class, Abierto::class, Estado::class,
+        PaisTexto::class, Resumen::class, Titular::class, Abierto::class, Estado::class, Noticia::class, EstadoCanal::class,
     ],
-    version = 2, // 2: Palestina, separada de Israel en los eventos
+    version = 3, // 2: Palestina, separada de Israel en los eventos. 3: noticias
     exportSchema = false,
 )
 abstract class Base : RoomDatabase() {

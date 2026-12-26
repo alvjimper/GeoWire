@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import es.radartensiones.R
 import es.radartensiones.calculo.ConfigIndice
+import es.radartensiones.datos.Base
+import es.radartensiones.datos.Canal
 import es.radartensiones.datos.Descarga
 import es.radartensiones.datos.Fuente
 import es.radartensiones.datos.Situacion
@@ -46,6 +48,7 @@ import es.radartensiones.ficha.LARGA
 import es.radartensiones.ficha.Principal
 import es.radartensiones.ficha.Seccion
 import es.radartensiones.ficha.Secundario
+import es.radartensiones.ficha.momento
 import es.radartensiones.mapa.Contenido
 import es.radartensiones.tema.Aspecto
 import es.radartensiones.tema.Letra
@@ -85,6 +88,21 @@ fun Metodo(k: Contenido, alCerrar: () -> Unit) = Column(
         Seccion(stringResource(R.string.m_estado)) {
             Actualizar()
             for (f in Fuente.entries) EstadoDe(f, k)
+        }
+        Seccion(stringResource(R.string.m_noticias)) {
+            Principal(stringResource(R.string.m_noticias_que), Modifier.padding(bottom = 6.dp))
+            val contexto = LocalContext.current.applicationContext
+            val canales by remember { Base.de(contexto).datos().observarCanales() }.collectAsState(emptyList())
+            for (c in Canal.entries) {
+                val e = canales.firstOrNull { it.canal == c.name }
+                when {
+                    e != null && e.exito == 0L -> Principal(stringResource(R.string.canal_falla_siempre, c.medio))
+                    e == null -> Secundario(stringResource(R.string.canal_nunca, c.medio))
+                    e.fallos >= 2 -> Principal(stringResource(R.string.canal_falla, c.medio, momento(e.exito, k.hoy)))
+                    else -> Secundario(stringResource(R.string.canal_ok, c.medio, momento(e.exito, k.hoy)))
+                }
+            }
+            Secundario(stringResource(R.string.m_noticias_licencia))
         }
         Seccion(stringResource(R.string.m_otras)) {
             OTRAS.forEach { o -> Column { Principal(stringResource(o.nombre)); Secundario(stringResource(o.licencia)); Enlace(stringResource(R.string.ver_condiciones), o.url) } }

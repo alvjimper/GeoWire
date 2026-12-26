@@ -121,6 +121,7 @@ fun FichaPais(p: Pais, c: Conflictos, k: Contenido, alElegir: (Seleccion) -> Uni
         Secundario(stringResource(R.string.mar_nota))
     }
     DatosBasicos(p, k)
+    NoticiasDe(p.iso, k.hoy)
     Seccion(stringResource(R.string.titulares)) {
         Secundario(stringResource(R.string.titulares_aviso))
         titulares.forEach { x ->

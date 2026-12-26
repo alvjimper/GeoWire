@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +53,7 @@ import es.radartensiones.calculo.encajar
 import es.radartensiones.busqueda.Buscador
 import es.radartensiones.ficha.ALTURA_FICHA
 import es.radartensiones.datos.Situacion
+import es.radartensiones.datos.actualizarNoticias
 import es.radartensiones.datos.conexion
 import es.radartensiones.datos.situacion
 import es.radartensiones.ficha.LARGA
@@ -61,6 +63,8 @@ import es.radartensiones.tema.Tinta
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** Separa el texto de las líneas del mapa que pasan por debajo. */
 private val sombra get() = Shadow(Tinta.MarProfundo, blurRadius = 14f)
@@ -70,7 +74,12 @@ fun PantallaMapa(ajustes: Ajustes) {
     val contexto = LocalContext.current.applicationContext
     // La app puede quedarse abierta de un día para otro: los días que faltan se rehacen al volver.
     var hoy by remember { mutableStateOf(LocalDate.now()) }
-    LifecycleResumeEffect(Unit) { hoy = LocalDate.now(); onPauseOrDispose { } }
+    val ambito = rememberCoroutineScope()
+    LifecycleResumeEffect(Unit) {
+        hoy = LocalDate.now()
+        ambito.launch(Dispatchers.IO) { actualizarNoticias(contexto, CUARTO_DE_HORA) }
+        onPauseOrDispose { }
+    }
     val conflictos by produceState<Conflictos?>(null) { conflictos(contexto).collect { value = it } }
     val contenido by produceState<Contenido?>(null, hoy) { contenido(contexto, hoy).collect { value = it } }
 
@@ -167,6 +176,8 @@ private fun Contenido.novedad(hayRed: Boolean): String? {
         else -> null
     }
 }
+
+private const val CUARTO_DE_HORA = 15 * 60_000L
 
 /** Alto de la cabecera, en dp. */
 private const val CABECERA = 110f

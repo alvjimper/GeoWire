@@ -53,6 +53,7 @@ import es.radartensiones.ficha.Seccion
 import es.radartensiones.ficha.Secundario
 import es.radartensiones.ficha.aviso
 import es.radartensiones.ficha.barcos
+import es.radartensiones.ficha.UltimaHora
 import es.radartensiones.ficha.cifra
 import es.radartensiones.ficha.cuando
 import es.radartensiones.ficha.frente
@@ -135,6 +136,7 @@ private fun Cabecera(muestra: (@Composable () -> Unit)?, titulo: String, detalle
 
 @Composable
 private fun Resumen(k: Contenido, elecciones: Boolean, alElegir: (Seleccion) -> Unit, alMetodo: () -> Unit) {
+    UltimaHora(k)
     Seccion(stringResource(R.string.cambios)) {
         k.cambios.forEach { t ->
             val m = t.muertes!!

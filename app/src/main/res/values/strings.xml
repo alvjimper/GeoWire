@@ -56,6 +56,26 @@
     <string name="buscar">Buscar país o paso marítimo</string>
     <string name="sin_resultados">Ningún país ni paso marítimo coincide con «%1$s».</string>
     <string name="lista_completa">Todos los países, de mayor a menor índice de tensión.</string>
+    <string name="ultima_hora">Última hora</string>
+    <string name="ultima_hora_nota">Titulares de los últimos dos días que nombran un país y tratan de conflictos, seguridad, diplomacia o política. El filtro es automático y puede fallar. No cuentan para el índice.</string>
+    <string name="ultima_hora_ficha">Titulares de los últimos dos días que nombran al país. No cuentan para el índice.</string>
+    <string name="ultima_hora_vacia">Todavía no hay titulares. Llegarán en cuanto haya conexión.</string>
+    <string name="comunidad">En la comunidad</string>
+    <string name="comunidad_nota">Lo más votado en Lemmy, un foro abierto. Lo escriben usuarios y no está verificado.</string>
+    <string name="medio_y">%1$s y %2$s</string>
+    <string name="hoy_a">hoy, %1$s</string>
+    <string name="ayer_a">ayer, %1$s</string>
+    <string name="dia_a">%1$s, %2$s</string>
+    <string name="abrir_original">abrir el original</string>
+    <string name="ver_mas">Ver más</string>
+    <string name="ver_menos">Ver menos</string>
+    <string name="m_noticias">Noticias y comunidad</string>
+    <string name="m_noticias_que">Se consultan cada hora, o algo más cuando el móvil está en reposo, y al abrir la app si han pasado 15 minutos. Cada consulta sustituye a la anterior y nada dura más de dos días. Solo se guardan el titular y su enlace.</string>
+    <string name="canal_nunca">%1$s: todavía sin consultar.</string>
+    <string name="canal_falla_siempre">%1$s: no ha respondido. Se volverá a intentar.</string>
+    <string name="canal_ok">%1$s: %2$s.</string>
+    <string name="canal_falla">%1$s: no responde. Última respuesta: %2$s.</string>
+    <string name="m_noticias_licencia">Titulares propiedad de cada medio, para uso personal. Global Voices, CC BY.</string>
     <string name="metodo">Fuentes y método</string>
     <string name="ver_metodo">Ver fuentes y método</string>
     <string name="mapa_voz">Mapa del mundo. La misma información está en el panel inferior y en la lista de países del buscador.</string>
@@ -172,7 +192,7 @@
     <string name="pib">PIB</string>
     <string name="inflacion">Inflación</string>
     <string name="basicos_fuente">Banco Mundial, con el año de cada dato. Capital y gobierno: Wikidata.</string>
-    <string name="titulares">Titulares</string>
+    <string name="titulares">Más titulares</string>
     <string name="titulares_aviso">Cobertura de prensa recogida automáticamente, sin verificar. GDELT, últimas 72 horas.</string>
     <string name="titulares_buscando">Buscando titulares…</string>
     <string name="titulares_fallo">No se han podido cargar los titulares.</string>
@@ -233,6 +253,16 @@
         <item quantity="one">Falta %1$d día.</item>
         <item quantity="many">Faltan %1$d días.</item>
         <item quantity="other">Faltan %1$d días.</item>
+    </plurals>
+    <plurals name="votos">
+        <item quantity="one">%1$s voto</item>
+        <item quantity="many">%1$s votos</item>
+        <item quantity="other">%1$s votos</item>
+    </plurals>
+    <plurals name="comentarios">
+        <item quantity="one">%1$s comentario</item>
+        <item quantity="many">%1$s comentarios</item>
+        <item quantity="other">%1$s comentarios</item>
     </plurals>
     <plurals name="muertes">
         <item quantity="one">%1$s muerte</item>

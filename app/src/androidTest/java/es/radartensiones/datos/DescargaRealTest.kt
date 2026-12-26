@@ -31,6 +31,11 @@ class DescargaRealTest {
             }
             println("RADAR REAL ficha ${s.abrirFicha("SDN")}: ${base.datos().resumen("SDN")?.texto?.take(60)} | ${base.datos().titulares("SDN").map { it.titulo }}")
             println("RADAR REAL ${base.datos().eventos().size} eventos, hoy ${LocalDate.now()}")
+            repeat(2) {
+                val t = System.nanoTime()
+                val mal = Noticias.actualizar(base, Paises.leer(contexto.leerDatos("paises.json")))
+                println("RADAR REAL noticias ${(System.nanoTime() - t) / 1_000_000} ms, fallan $mal, ${base.datos().noticias().groupingBy { it.canal }.eachCount()}")
+            }
             assertEquals(emptyList<Fuente>(), fallidas)
             assertEquals(28, base.datos().diasPrensa().size)
             // Con los mismos archivos que la copia inicial, el móvil llega al mismo resultado.

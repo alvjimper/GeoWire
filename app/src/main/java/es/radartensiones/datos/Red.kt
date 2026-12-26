@@ -31,7 +31,12 @@ fun codificar(texto: String): String = URLEncoder.encode(texto, "UTF-8")
 /** Las respuestas se leen al vuelo: ningún archivo descargado se guarda. */
 interface Red {
     suspend fun <T> abrir(url: String, acepta: String = "*/*", leer: (InputStream) -> T): T
+
+    /** null si el servidor confirma que no ha cambiado desde [etag]. */
+    suspend fun siCambia(url: String, etag: String): Respuesta? = Respuesta(texto(url), "")
 }
+
+class Respuesta(val texto: String, val etag: String)
 
 suspend fun Red.texto(url: String, acepta: String = "*/*"): String = abrir(url, acepta) { it.readBytes().decodeToString() }
 
@@ -54,6 +59,30 @@ object RedHttp : Red {
             c.disconnect()
         }
     }
+
+    /** Para lo que se pide cada hora: esperas cortas y tamaño limitado. HttpURLConnection ya pide y abre gzip. */
+    override suspend fun siCambia(url: String, etag: String): Respuesta? = runInterruptible(Dispatchers.IO) {
+        val c = URI(url).toURL().openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 10_000
+            c.readTimeout = 15_000
+            c.setRequestProperty("User-Agent", "personal-app/1.0")
+            if (etag.isNotEmpty()) c.setRequestProperty("If-None-Match", etag)
+            when (c.responseCode) {
+                304 -> null
+                200 -> {
+                    val b = c.inputStream.use { it.readNBytes(LIMITE + 1) }
+                    exigir(b.size <= LIMITE) { "${c.url.host} envía demasiado" }
+                    Respuesta(b.decodeToString(), c.getHeaderField("ETag").orEmpty())
+                }
+                else -> throw ErrorHttp(c.responseCode, c.url.host)
+            }
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private const val LIMITE = 2_000_000
 
     private class Contada(private val i: InputStream) : InputStream() {
         var leidos = 0L

@@ -28,7 +28,9 @@ Está en `C:\Users\<tu usuario>\Claves\radar-tensiones.jks`, fuera del proyecto.
 
 Se actualizan solos una vez al día, con batería suficiente. Los conflictos, la prensa y las personas sancionadas esperan al Wi-Fi, porque ocupan más. Para hacerlo a mano: toca **Fuentes y método** y después **Buscar datos nuevos**.
 
-Los datos nuevos sustituyen a los antiguos, así que la app no crece con el uso.
+Los titulares se piden cada hora, con cualquier red y batería suficiente, y al abrir la app si han pasado 15 minutos. Con el móvil quieto, Android puede retrasarlos.
+
+Los datos nuevos sustituyen a los antiguos y ningún titular dura más de dos días, así que la app no crece con el uso.
 
 ## Actualizar la app
 
@@ -48,7 +50,11 @@ La app conserva el último dato válido y lo avisa arriba y en **Fuentes y méto
 5. En `metodo/Metodo.kt`, añade su nombre, su licencia y su enlace.
 6. Añade tests en `FuentesTest` y `SincronizadorTest`, y vuelve a generar la copia inicial.
 
+### Añadir un medio
+
+Lee sus condiciones y comprueba que permiten el uso personal. Después añade una línea a `Canal`, en `datos/Noticias.kt`, con la dirección de su RSS.
+
 ## Más información
 
 
-Licencias de los datos: UCDP, CC BY 4.0. OpenSanctions, CC BY-NC 4.0. Banco Mundial, CC BY 4.0. Wikipedia, CC BY-SA 4.0. Wikidata, CC0. Natural Earth, dominio público. GDELT e IMF PortWatch, uso libre citando la fuente. **OpenSanctions impide el uso comercial.**
+Licencias de los datos: UCDP, CC BY 4.0. OpenSanctions, CC BY-NC 4.0. Banco Mundial, CC BY 4.0. Wikipedia, CC BY-SA 4.0. Wikidata, CC0. Natural Earth, dominio público. GDELT e IMF PortWatch, uso libre citando la fuente. Los titulares pertenecen a cada medio y solo se enseñan con enlace al original, para uso personal; Global Voices, CC BY. **OpenSanctions impide el uso comercial.**
