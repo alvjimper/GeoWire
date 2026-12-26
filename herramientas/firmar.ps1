@@ -30,9 +30,9 @@ Write-Host "Guarda una copia de $clave fuera de este PC."
 
 if ($Instalar) {
     $ErrorActionPreference = 'Continue' # adb escribe sus fallos como errores y cortaría el aviso de abajo
-    $salida = & "$android\Sdk\platform-tools\adb.exe" -d install -r $final 2>&1 | Out-String
+    $salida = & "$android\Sdk\platform-tools\adb.exe" -d install --user 0 -r $final 2>&1 | Out-String
     Write-Host $salida
     if ($salida -match 'UPDATE_INCOMPATIBLE') {
-        Write-Host 'El móvil tiene una versión con otra firma. Desinstálala una vez desde el móvil y repite. No pierdes nada: los datos se vuelven a descargar.'
+        Write-Host 'El móvil tiene una versión con otra firma. Desinstálala una vez, también del Espacio privado si lo usas, y repite. No pierdes nada: los datos se vuelven a descargar.'
     }
 }
