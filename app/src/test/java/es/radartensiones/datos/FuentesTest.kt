@@ -43,10 +43,13 @@ class FuentesTest {
 
     @Test fun `los regimenes apuntan a paises que existen y no estan caducados`() {
         val r = Json.parseToJsonElement(File("src/main/assets/datos/regimenes.json").readText()).jsonArray.map { it.jsonObject }
-        assertEquals(41, r.size)
+        assertEquals(33, r.size)
+        // Fuera lo que no se aplica a nadie o no es obligatorio.
+        assertTrue(r.none { it.texto("iso") in setOf("CHN", "BIH", "BDI", "NER", "TUR") })
         for (x in r) {
             assertTrue(p.porIso(x.texto("iso")) != null)
             assertTrue(x.texto("ambito") in setOf("pais", "personas"))
+            assertTrue(x.texto("prueba").isNotEmpty())
             assertTrue(x.texto("caduca").isEmpty() || x.texto("caduca") > x.texto("revisado"))
         }
     }
