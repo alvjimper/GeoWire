@@ -1,9 +1,7 @@
 package es.radartensiones.calculo
 
-import es.radartensiones.datos.CopiaUcdp
 import es.radartensiones.datos.EventoUcdp
-import es.radartensiones.datos.PaisUcdp
-import java.io.File
+import es.radartensiones.datos.Real
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -13,7 +11,7 @@ import org.junit.Test
 class FamiliasTest {
     private val hasta = LocalDate.of(2026, 11, 30)
     private val ventana = Ventana.de90Dias(hasta)
-    private val paises = PaisUcdp.leer(File("src/main/assets/datos/paises_ucdp.json").readText())
+    private val paises = Real.paises.ucdp
 
     private fun evento(pais: Int, conflicto: Int, a: String, b: String, tipo: Int = 1) =
         EventoUcdp(0.0, 0.0, 10, 10, 10, hasta, hasta, 1, pais, tipo, conflicto, a, b)
@@ -81,7 +79,7 @@ class FamiliasTest {
     }
 
     @Test fun `con datos reales ningun color se repite y no se pierde ningun evento`() {
-        val copia = CopiaUcdp.leer(File("src/main/assets/datos/ucdp.json").readText())
+        val copia = Real
         val f = Familias.agrupar(copia.eventos, Ventana.de90Dias(copia.hasta), paises)
         f.forEach { println("FAMILIA ${it.id} ${it.color} ${it.nombre} | ${it.muertes} (${it.baja}-${it.alta}) | ${it.eventos.size} ev | ${it.actores}") }
         assertEquals(f.size, f.map { it.color }.distinct().size)

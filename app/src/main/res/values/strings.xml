@@ -7,7 +7,7 @@
     <string name="ocultar_detalle">Ocultar la lista</string>
     <string name="isobaras_lectura">Cada color tiene sus propias curvas. Las curvas muestran densidad de eventos: cuantos más anillos y más juntos, más eventos mortales, o más graves, se han registrado en esa zona. Las curvas no siguen las fronteras ni miden la tensión de un país. Al acercar el mapa aparece cada evento, con un tamaño según sus muertes.</string>
     <string name="isobaras_limites">Algunas muertes solo se conocen por país y no se pueden situar en el mapa. En Ucrania son la mayoría, así que allí las curvas se quedan cortas.</string>
-    <string name="fuente_ucdp">Fuente: UCDP Candidate Events %1$s, Universidad de Upsala. Datos provisionales, descargados el %2$s. Mapa: Natural Earth.</string>
+    <string name="fuente_ucdp">Fuente: UCDP Candidate Events %1$s, Universidad de Upsala. Datos provisionales, comprobados el %2$s. Mapa: Natural Earth.</string>
     <string name="familias_titulo">Conflictos por color</string>
     <string name="familias_resumen">Mismo color, actores en común</string>
     <string name="ver_lista">Ver lista</string>

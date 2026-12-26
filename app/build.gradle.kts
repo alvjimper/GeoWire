@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -16,6 +17,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Pixel y emulador. En la fase 5 queda solo arm64.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
@@ -50,7 +52,13 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.serialization.json)
     implementation(libs.maplibre)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+    implementation(libs.work)
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.ext)
 }
 
 tasks.withType<Test>().configureEach {

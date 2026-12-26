@@ -1,8 +1,7 @@
 package es.radartensiones.calculo
 
-import es.radartensiones.datos.CopiaUcdp
 import es.radartensiones.datos.EventoUcdp
-import java.io.File
+import es.radartensiones.datos.Real
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.asin
@@ -75,7 +74,7 @@ class IsobarasTest {
     }
 
     @Test fun `los datos reales producen curvas en todos los niveles`() {
-        val copia = CopiaUcdp.leer(File("src/main/assets/datos/ucdp.json").readText())
+        val copia = Real
         val t = System.nanoTime()
         val curvas = Isobaras.calcular(copia.eventos, Ventana.de90Dias(copia.hasta))
         println("ISOBARAS ${curvas.size} curvas, ${curvas.sumOf { it.puntos.size }} puntos, ${(System.nanoTime() - t) / 1_000_000} ms")

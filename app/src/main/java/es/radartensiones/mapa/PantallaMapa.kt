@@ -54,16 +54,28 @@ import es.radartensiones.R
 import es.radartensiones.calculo.Familia
 import es.radartensiones.calculo.Familias
 import es.radartensiones.calculo.Ventana
-import es.radartensiones.datos.CopiaUcdp
-import es.radartensiones.datos.PaisUcdp
+import es.radartensiones.datos.Base
+import es.radartensiones.datos.Fuente
+import es.radartensiones.datos.Paises
+import es.radartensiones.datos.fecha
+import es.radartensiones.datos.leerDatos
+import es.radartensiones.datos.sincronizador
 import es.radartensiones.tema.Letra
 import es.radartensiones.tema.Noche
 import java.text.NumberFormat
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 private val ESPANOL = Locale.forLanguageTag("es-ES")
 private val CORTA = DateTimeFormatter.ofPattern("d MMM", ESPANOL)
@@ -72,19 +84,28 @@ private val LARGA = DateTimeFormatter.ofPattern("d MMM yyyy", ESPANOL)
 /** Separa el texto de las líneas del mapa que pasan por debajo. */
 private val sombra = Shadow(Noche.MarProfundo, blurRadius = 14f)
 
-private class Conflictos(val version: String, val descargado: LocalDate, val ventana: Ventana, val datos: DatosConflictos)
+private class Conflictos(val version: String, val comprobado: LocalDate, val ventana: Ventana, val datos: DatosConflictos)
 
-private suspend fun cargar(contexto: Context) = withContext(Dispatchers.Default) {
-    fun leer(archivo: String) = contexto.assets.open("datos/$archivo").bufferedReader().use { it.readText() }
-    val copia = CopiaUcdp.leer(leer("ucdp.json"))
-    val ventana = Ventana.de90Dias(copia.hasta)
-    Conflictos(copia.version, copia.descargado, ventana, prepararConflictos(copia.eventos, ventana, PaisUcdp.leer(leer("paises_ucdp.json"))))
-}
+/** Emite de nuevo cuando la descarga en segundo plano trae un archivo de UCDP nuevo. */
+private fun conflictos(contexto: Context): Flow<Conflictos> = flow {
+    sincronizador(contexto).sembrar { contexto.leerDatos("semilla.json") }
+    val paises = Paises.leer(contexto.leerDatos("paises.json"))
+    val datos = Base.de(contexto).datos()
+    emitAll(
+        datos.observar(Fuente.UCDP.name).filterNotNull().distinctUntilChangedBy { it.version }.map { e ->
+            val ventana = Ventana.de90Dias(fecha(e.hasta))
+            val eventos = datos.eventos().map { it.aUcdp() }
+            // GEDEvent_v26_0_11.csv: el último archivo da la versión.
+            val version = e.version.substringAfterLast("_v").removeSuffix(".csv").replace('_', '.')
+            Conflictos(version, Instant.ofEpochMilli(e.exito).atZone(ZoneId.systemDefault()).toLocalDate(), ventana, prepararConflictos(eventos, ventana, paises.ucdp))
+        },
+    )
+}.flowOn(Dispatchers.Default)
 
 @Composable
 fun PantallaMapa(ajustes: Ajustes) {
     val contexto = LocalContext.current.applicationContext
-    val conflictos by produceState<Conflictos?>(null) { value = cargar(contexto) }
+    val conflictos by produceState<Conflictos?>(null) { conflictos(contexto).collect { value = it } }
     var elegida by rememberSaveable { mutableStateOf<Int?>(null) }
     var abierto by rememberSaveable { mutableStateOf(false) }
     var encuadre by remember { mutableStateOf<Encuadre?>(null) }
@@ -174,7 +195,7 @@ private fun Panel(
                         Text(stringResource(R.string.familias_regla), color = Noche.Papel, style = Letra.lectura)
                         Text(stringResource(R.string.isobaras_lectura), color = Noche.Papel, style = Letra.lectura)
                         Text(stringResource(R.string.isobaras_limites), color = Noche.Papel, style = Letra.lectura)
-                        Text(stringResource(R.string.fuente_ucdp, c.version, LARGA.format(c.descargado)), color = Noche.Bruma, style = Letra.etiqueta)
+                        Text(stringResource(R.string.fuente_ucdp, c.version, LARGA.format(c.comprobado)), color = Noche.Bruma, style = Letra.etiqueta)
                     }
                 }
             }

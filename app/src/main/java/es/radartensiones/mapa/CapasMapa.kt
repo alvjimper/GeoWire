@@ -92,6 +92,12 @@ object CapaConflictos {
         else switchCase(eq(get("familia"), literal(elegida)), literal(valor), literal(valor * 0.16f))
 
     fun anadir(estilo: Style, datos: DatosConflictos, visible: Boolean) {
+        // Con datos nuevos, las capas ya existen y solo cambia su contenido.
+        estilo.getSourceAs<GeoJsonSource>("isobaras")?.let {
+            it.setGeoJson(datos.isobaras)
+            estilo.getSourceAs<GeoJsonSource>("eventos")?.setGeoJson(datos.puntos)
+            return
+        }
         estilo.addSource(GeoJsonSource("isobaras", datos.isobaras, GeoJsonOptions().withTolerance(0.2f)))
         estilo.addSource(GeoJsonSource("eventos", datos.puntos))
         estilo.addLayerBelow(
