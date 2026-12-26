@@ -29,6 +29,7 @@ Write-Host "`nFirmada: $final"
 Write-Host "Guarda una copia de $clave fuera de este PC."
 
 if ($Instalar) {
+    $ErrorActionPreference = 'Continue' # adb escribe sus fallos como errores y cortaría el aviso de abajo
     $salida = & "$android\Sdk\platform-tools\adb.exe" -d install -r $final 2>&1 | Out-String
     Write-Host $salida
     if ($salida -match 'UPDATE_INCOMPATIBLE') {
