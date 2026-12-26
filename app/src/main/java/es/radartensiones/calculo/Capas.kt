@@ -8,7 +8,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.serialization.Serializable
 
-/** Régimen de sanciones de la UE o la ONU. Se clasifica a mano en `herramientas/regimenes.py`. */
+/** Régimen de sanciones de la UE o la ONU. Se clasifica a mano en `regimenes.json`. */
 @Serializable
 class Regimen(
     val id: Int, val iso: String, val ambito: String, val nombre: String, val nota: String, val quien: String, val medidas: List<String>,

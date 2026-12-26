@@ -21,7 +21,7 @@ import org.xml.sax.SAXException
 import org.xml.sax.helpers.DefaultHandler
 
 /**
- * Canales cuyas condiciones permiten el uso personal (docs/fuentes.md). [horas]: cada cuánto se consultan como mucho.
+ * Canales cuyas condiciones permiten el uso personal. [horas]: cada cuánto se consultan como mucho.
  * No entran en el índice: un titular muy repetido no es más tensión.
  */
 enum class Canal(val medio: String, val url: String, val ingles: Boolean = false, val horas: Int = 1) {

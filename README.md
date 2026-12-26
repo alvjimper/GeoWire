@@ -4,13 +4,23 @@ App Android personal y no comercial para un Pixel 10 Pro. Muestra en un mapamund
 
 El móvil pide los datos directamente a cada fuente. No hay servidor, cuentas, claves, analítica ni ubicación. Después de instalarla, no hace falta el PC.
 
-## Instalarla
+## Descargar e instalar
 
-1. En el móvil: **Ajustes > Información del teléfono**, pulsa siete veces **Número de compilación**. Después, en **Sistema > Opciones para desarrolladores**, activa **Depuración USB**.
-2. Conecta el móvil por USB y acepta el aviso.
-3. En PowerShell, desde esta carpeta:
+Necesitas un móvil con Android 16 o superior y un PC con JDK 21 y el SDK de Android 37.1.
 
-       powershell -ExecutionPolicy Bypass -File herramientas\firmar.ps1 -Instalar
+1. Descarga el proyecto con **Code > Download ZIP** y descomprímelo, o clónalo:
+
+       git clone https://github.com/alvjimper/GeoWire.git
+
+2. En el móvil: **Ajustes > Información del teléfono**, pulsa siete veces **Número de compilación**. Después, en **Sistema > Opciones para desarrolladores**, activa **Depuración USB**.
+3. Conecta el móvil por USB y acepta el aviso.
+4. Abre la carpeta en Android Studio y pulsa **Run**. Sin Android Studio: `./gradlew :app:installDebug`.
+
+### Con tu propia firma, en Windows
+
+El script busca el JDK en `%USERPROFILE%\Android\jdk` y el SDK en `%USERPROFILE%\Android\Sdk`. En PowerShell, desde la carpeta del proyecto:
+
+    powershell -ExecutionPolicy Bypass -File herramientas\firmar.ps1 -Instalar
 
 La primera vez crea tu clave de firma y te pide una contraseña. El APK queda en `entrega\geowire.apk`; también puedes copiarlo al móvil y abrirlo allí.
 
@@ -34,9 +44,9 @@ Los datos nuevos sustituyen a los antiguos y ningún titular dura más de dos d�
 
 ## Actualizar la app
 
-Cambia el código, sube `versionCode` en `app/build.gradle.kts` y repite el paso 3 con la misma clave.
+Cambia el código, sube `versionCode` en `app/build.gradle.kts` y vuelve a instalarla con la misma clave.
 
-Hay algo que solo cambia así: la tabla de **sanciones de la UE y la ONU**. Se revisa a mano en `herramientas/regimenes.py`. Cuando vence el plazo de un régimen, la app lo marca como pendiente de confirmar hasta que instales una versión revisada.
+Hay algo que solo cambia así: la tabla de **sanciones de la UE y la ONU**. Se revisa a mano en `app/src/main/assets/datos/regimenes.json`. Cuando vence el plazo de un régimen, la app lo marca como pendiente de confirmar hasta que instales una versión revisada.
 
 ## Si una fuente deja de funcionar
 
@@ -44,11 +54,12 @@ La app conserva el último dato válido y lo avisa arriba y en **Fuentes y méto
 
 ## Añadir una fuente
 
+1. Lee sus condiciones de uso y haz una petición real.
 2. En `datos/Fuentes.kt`, crea un objeto que descargue, valide y devuelva filas. Si la respuesta no es de fiar, lanza `Anomalia`.
 3. En `datos/Base.kt`, añade su tabla y sube la versión de la base.
 4. En `datos/Sincronizador.kt`, añádela a `Fuente`, con cada cuántos días se pide y cuándo se considera atrasada, y a `ejecutar`, que la guarda en una transacción.
 5. En `metodo/Metodo.kt`, añade su nombre, su licencia y su enlace.
-6. Añade tests en `FuentesTest` y `SincronizadorTest`, y vuelve a generar la copia inicial.
+6. Añade tests en `FuentesTest` y `SincronizadorTest`.
 
 ### Añadir un medio
 
@@ -60,11 +71,9 @@ Puedes usar, copiar y modificar el código. Para proponer un cambio, haz un fork
 
 1. Necesitas JDK 21 o superior y el SDK de Android 37.1. Con Android Studio basta: abre la carpeta y él crea `local.properties`.
 2. Compila con `./gradlew :app:assembleDebug` y pasa los tests con `./gradlew :app:testDebugUnitTest`. No hace falta ninguna clave ni cuenta.
+3. No inventes datos: sin dato válido se enseña el último con su fecha, o «sin datos». Los territorios siguen las resoluciones de la ONU.
 
 No subas claves, contraseñas, capturas de tu móvil ni rutas con tu nombre de usuario.
-
-## Más información
-
 
 ## Licencias
 
