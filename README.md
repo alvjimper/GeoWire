@@ -54,7 +54,22 @@ La app conserva el último dato válido y lo avisa arriba y en **Fuentes y méto
 
 Lee sus condiciones y comprueba que permiten el uso personal. Después añade una línea a `Canal`, en `datos/Noticias.kt`, con la dirección de su RSS.
 
+## Colaborar
+
+Puedes usar, copiar y modificar el código. Para proponer un cambio, haz un fork y abre un pull request.
+
+1. Necesitas JDK 21 o superior y el SDK de Android 37.1. Con Android Studio basta: abre la carpeta y él crea `local.properties`.
+2. Compila con `./gradlew :app:assembleDebug` y pasa los tests con `./gradlew :app:testDebugUnitTest`. No hace falta ninguna clave ni cuenta.
+
+No subas claves, contraseñas, capturas de tu móvil ni rutas con tu nombre de usuario.
+
 ## Más información
 
 
-Licencias de los datos: UCDP, CC BY 4.0. OpenSanctions, CC BY-NC 4.0. Banco Mundial, CC BY 4.0. Wikipedia, CC BY-SA 4.0. Wikidata, CC0. Natural Earth, dominio público. GDELT e IMF PortWatch, uso libre citando la fuente. Los titulares pertenecen a cada medio y solo se enseñan con enlace al original, para uso personal; Global Voices, CC BY. **OpenSanctions impide el uso comercial.**
+## Licencias
+
+**Código:** MIT, en `LICENSE`. No cubre los datos, las tipografías ni los titulares, que conservan sus propias condiciones.
+
+**Tipografías:** Archivo y Newsreader, SIL Open Font License, en `app/src/main/assets/licencias`.
+
+**Datos:** UCDP, CC BY 4.0. OpenSanctions, CC BY-NC 4.0. Banco Mundial, CC BY 4.0. Wikipedia, CC BY-SA 4.0. Wikidata, CC0. Natural Earth, dominio público. GDELT e IMF PortWatch, uso libre citando la fuente. Los titulares pertenecen a cada medio y solo se enseñan con enlace al original, para uso personal; Global Voices, CC BY. **OpenSanctions impide el uso comercial.**
