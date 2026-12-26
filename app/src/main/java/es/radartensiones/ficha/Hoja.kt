@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import es.radartensiones.R
-import es.radartensiones.tema.Noche
+import es.radartensiones.tema.Tinta
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -85,7 +85,7 @@ fun Hoja(clave: Any, inicial: Float, altoPantalla: Dp, modifier: Modifier, cabec
     }
     Column(
         modifier.fillMaxWidth().height(altoPantalla * parte.value)
-            .background(Noche.MarProfundo, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).nestedScroll(desliza),
+            .background(Tinta.MarProfundo, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).nestedScroll(desliza),
     ) {
         Column(
             Modifier.fillMaxWidth().draggable(rememberDraggableState { mover(it) }, Orientation.Vertical, onDragStopped = { ajustar(it) }),
@@ -95,7 +95,7 @@ fun Hoja(clave: Any, inicial: Float, altoPantalla: Dp, modifier: Modifier, cabec
                 Modifier.align(Alignment.CenterHorizontally).clickable(onClickLabel = stringResource(R.string.cambiar_altura), role = Role.Button) {
                     ambito.launch { parte.animateTo(if (parte.value > 0.9f) inicial else ALTURAS.last(), tween(220)) }
                 }.padding(horizontal = 40.dp, vertical = 10.dp),
-            ) { Box(Modifier.size(36.dp, 4.dp).background(Noche.Costa, RoundedCornerShape(2.dp))) }
+            ) { Box(Modifier.size(36.dp, 4.dp).background(Tinta.Costa, RoundedCornerShape(2.dp))) }
             cabecera()
         }
         key(clave) {

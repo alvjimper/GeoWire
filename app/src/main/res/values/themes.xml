@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="mar_profundo">#0B2230</color>
-    <style name="Theme.Radar" parent="android:Theme.Material.NoActionBar">
+    <color name="mar_profundo">#DCEAF0</color>
+    <style name="Theme.Radar" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/mar_profundo</item>
     </style>
 </resources>

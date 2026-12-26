@@ -5,12 +5,17 @@ import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 fun Context.leerDatos(archivo: String): String = assets.open("datos/$archivo").bufferedReader().use { it.readText() }
 
@@ -22,12 +27,40 @@ class Descarga(contexto: Context, parametros: WorkerParameters) : CoroutineWorke
         val wifi = inputData.getBoolean(WIFI, false)
         val s = sincronizador(applicationContext)
         s.sembrar { applicationContext.leerDatos("semilla.json") }
-        val fallidas = s.actualizar(Fuente.entries.filter { it.soloWifi == wifi })
-        return if (fallidas.isNotEmpty() && runAttemptCount < 2) Result.retry() else Result.success()
+        val manual = inputData.getBoolean(MANUAL, false)
+        // A mano se pregunta a todas, aunque se comprobaran hoy. Menos a OpenSanctions, que son 86 MB y cambia poco.
+        val (siempre, siToca) = Fuente.entries.filter { it.soloWifi == wifi }.partition { manual && it != Fuente.OPENSANCTIONS }
+        val fallidas = s.actualizar(siempre, forzar = true) + s.actualizar(siToca)
+        return if (fallidas.isNotEmpty() && runAttemptCount < 2 && !manual) Result.retry() else Result.success()
     }
 
     companion object {
         private const val WIFI = "wifi"
+        private const val MANUAL = "manual"
+
+        /** Lo que hace la petición manual. Con [ESPERA_WIFI] lo ligero ya ha terminado. */
+        enum class Marcha { QUIETA, BAJANDO, ESPERA_RED, ESPERA_WIFI }
+
+        /** A petición del usuario. Las fuentes grandes siguen esperando al Wi-Fi. */
+        fun ahora(contexto: Context) {
+            for (wifi in listOf(false, true)) {
+                val red = Constraints.Builder().setRequiredNetworkType(if (wifi) NetworkType.UNMETERED else NetworkType.CONNECTED).build()
+                val tarea = OneTimeWorkRequestBuilder<Descarga>().setConstraints(red).setInputData(workDataOf(WIFI to wifi, MANUAL to true)).build()
+                WorkManager.getInstance(contexto).enqueueUniqueWork(if (wifi) "ahora-wifi" else "ahora", ExistingWorkPolicy.KEEP, tarea)
+            }
+        }
+
+        fun marcha(contexto: Context): Flow<Marcha> = WorkManager.getInstance(contexto).run {
+            combine(getWorkInfosForUniqueWorkFlow("ahora"), getWorkInfosForUniqueWorkFlow("ahora-wifi")) { ligera, grande ->
+                fun List<WorkInfo>.en(e: WorkInfo.State) = any { it.state == e }
+                when {
+                    ligera.en(WorkInfo.State.RUNNING) || grande.en(WorkInfo.State.RUNNING) -> Marcha.BAJANDO
+                    ligera.en(WorkInfo.State.ENQUEUED) -> Marcha.ESPERA_RED
+                    grande.en(WorkInfo.State.ENQUEUED) -> Marcha.ESPERA_WIFI
+                    else -> Marcha.QUIETA
+                }
+            }
+        }
 
         fun programar(contexto: Context) {
             for (wifi in listOf(false, true)) {

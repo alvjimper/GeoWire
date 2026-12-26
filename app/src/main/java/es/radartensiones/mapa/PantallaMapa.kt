@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -39,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import es.radartensiones.R
@@ -48,13 +51,19 @@ import es.radartensiones.calculo.bajo
 import es.radartensiones.calculo.encajar
 import es.radartensiones.busqueda.Buscador
 import es.radartensiones.ficha.ALTURA_FICHA
+import es.radartensiones.datos.Situacion
+import es.radartensiones.datos.conexion
+import es.radartensiones.datos.situacion
 import es.radartensiones.ficha.LARGA
+import es.radartensiones.metodo.Metodo
 import es.radartensiones.tema.Letra
-import es.radartensiones.tema.Noche
+import es.radartensiones.tema.Tinta
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** Separa el texto de las líneas del mapa que pasan por debajo. */
-private val sombra = Shadow(Noche.MarProfundo, blurRadius = 14f)
+private val sombra get() = Shadow(Tinta.MarProfundo, blurRadius = 14f)
 
 @Composable
 fun PantallaMapa(ajustes: Ajustes) {
@@ -73,6 +82,8 @@ fun PantallaMapa(ajustes: Ajustes) {
     val ancho = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val vibracion = LocalHapticFeedback.current
     var buscando by rememberSaveable { mutableStateOf(false) }
+    var metodo by rememberSaveable { mutableStateOf(false) }
+    val hayRed by remember { conexion(contexto) }.collectAsState(true)
 
     fun encuadrar(s: Seleccion) {
         val c = conflictos ?: return
@@ -84,9 +95,9 @@ fun PantallaMapa(ajustes: Ajustes) {
 
     LaunchedEffect(conflictos == null || contenido == null) { ajustes.ficha?.let(::encuadrar) } // solo en pruebas
 
-    BackHandler(abierta != null || elegido != null || buscando) { if (buscando) buscando = false else if (abierta != null) abierta = null else elegido = null }
+    BackHandler(abierta != null || elegido != null || buscando || metodo) { if (metodo) metodo = false else if (buscando) buscando = false else if (abierta != null) abierta = null else elegido = null }
 
-    Box(Modifier.fillMaxSize().background(Noche.MarProfundo)) {
+    Box(Modifier.fillMaxSize().background(Tinta.MarProfundo)) {
         Mapa(
             conflictos?.datos, contenido?.capas, activas, ajustes,
             elegido?.takeIf { it.capa == Capa.CONFLICTOS }?.clave?.toInt(), elegido?.takeIf { it.capa == null }?.clave, encuadre,
@@ -101,13 +112,17 @@ fun PantallaMapa(ajustes: Ajustes) {
         // El mapa se apaga hacia arriba para que el título y la barra de estado se lean siempre.
         Row(
             Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(0f to Noche.MarProfundo.copy(alpha = 0.92f), 0.7f to Noche.MarProfundo.copy(alpha = 0.75f), 1f to Color.Transparent))
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 28.dp),
+                .background(Brush.verticalGradient(0f to Tinta.MarProfundo.copy(alpha = 0.92f), 0.7f to Tinta.MarProfundo.copy(alpha = 0.75f), 1f to Color.Transparent))
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 20.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.app_name), Modifier.semantics { heading() }, Noche.Papel, style = Letra.titulo.copy(shadow = sombra))
-                conflictos?.let {
-                    Text(stringResource(R.string.datos_hasta, LARGA.format(it.ventana.hasta)), color = Noche.Papel, style = Letra.etiqueta.copy(shadow = sombra))
+                Text(stringResource(R.string.app_name), Modifier.semantics { heading() }, Tinta.Papel, style = Letra.titulo.copy(shadow = sombra))
+                // La fecha lleva al estado de cada fuente: cualquier cifra tiene su origen a un toque.
+                val ver = stringResource(R.string.ver_metodo)
+                Column(Modifier.clickable(contenido != null, ver, Role.Button) { metodo = true }.heightIn(min = 48.dp).padding(end = 12.dp, bottom = 8.dp)) {
+                    val lineas = conflictos?.let { listOfNotNull(stringResource(R.string.datos_hasta, LARGA.format(it.ventana.hasta)), contenido?.novedad(hayRed)) }
+                    for (t in lineas ?: listOf(stringResource(R.string.preparando))) Text(t, color = Tinta.Papel, style = Letra.etiqueta.copy(shadow = sombra))
+                    if (lineas != null) Text(stringResource(R.string.metodo), color = Tinta.Papel, style = Letra.etiqueta.copy(shadow = sombra, textDecoration = TextDecoration.Underline))
                 }
             }
             val buscar = stringResource(R.string.buscar)
@@ -128,10 +143,28 @@ fun PantallaMapa(ajustes: Ajustes) {
                     abierta = null
                     s?.let(::encuadrar)
                 },
+                alMetodo = { metodo = true },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
             if (buscando) Buscador(k, alElegir = { s -> buscando = false; abierta = null; elegido = s; encuadrar(s) }, alCerrar = { buscando = false })
+            if (metodo) Metodo(k) { metodo = false }
         }
+    }
+}
+
+/** Lo que conviene saber antes de fiarse de los datos: sin red, copia inicial o fuentes con problemas. */
+@Composable
+private fun Contenido.novedad(hayRed: Boolean): String? {
+    val contexto = LocalContext.current
+    val instalada = remember { contexto.packageManager.getPackageInfo(contexto.packageName, 0).firstInstallTime }
+    val copia = estados.values.all { it.exito < instalada }
+    val malas = estados.values.count { it.situacion(hoy) != Situacion.OK }
+    return when {
+        !hayRed -> stringResource(if (copia) R.string.sin_conexion_copia else R.string.sin_conexion)
+        copia -> stringResource(R.string.copia_inicial, LARGA.format(Instant.ofEpochMilli(estados.values.maxOf { it.exito }).atZone(ZoneId.systemDefault())))
+        malas == 1 -> stringResource(R.string.problema_una)
+        malas > 1 -> stringResource(R.string.problema_varias, malas)
+        else -> null
     }
 }
 

@@ -26,7 +26,7 @@ core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
 lifecycle-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
-maplibre = { module = "org.maplibre.gl:android-sdk-vulkan-opengl", version.ref = "maplibre" }
+maplibre = { module = "org.maplibre.gl:android-sdk-vulkan", version.ref = "maplibre" }
 junit = { module = "junit:junit", version.ref = "junit" }
 room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room" }

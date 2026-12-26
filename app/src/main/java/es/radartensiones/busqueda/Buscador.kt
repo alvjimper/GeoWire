@@ -45,7 +45,7 @@ import es.radartensiones.mapa.Contenido
 import es.radartensiones.mapa.Rombo
 import es.radartensiones.mapa.Seleccion
 import es.radartensiones.tema.Letra
-import es.radartensiones.tema.Noche
+import es.radartensiones.tema.Tinta
 
 /** Países que nadie busca por su nombre completo. */
 private val ALIAS = mapOf(
@@ -67,12 +67,12 @@ fun Buscador(k: Contenido, alElegir: (Seleccion) -> Unit, alCerrar: () -> Unit) 
     val etiqueta = stringResource(R.string.buscar)
 
     // El fondo recoge los toques para que no lleguen al mapa.
-    Column(Modifier.fillMaxSize().background(Noche.MarProfundo).clickable(interactionSource = null, indication = null) {}.safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().background(Tinta.MarProfundo).clickable(interactionSource = null, indication = null) {}.safeDrawingPadding()) {
         Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).background(Noche.Tierra, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 13.dp)) {
+            Box(Modifier.weight(1f).background(Tinta.Tierra, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 13.dp)) {
                 BasicTextField(
                     campo, Modifier.fillMaxWidth().focusRequester(foco).semantics { contentDescription = etiqueta },
-                    textStyle = Letra.lectura.copy(color = Noche.Papel), lineLimits = TextFieldLineLimits.SingleLine, cursorBrush = SolidColor(Noche.Papel),
+                    textStyle = Letra.lectura.copy(color = Tinta.Papel), lineLimits = TextFieldLineLimits.SingleLine, cursorBrush = SolidColor(Tinta.Papel),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), onKeyboardAction = { teclado?.hide() },
                     decorator = { dentro -> Box { if (texto.isEmpty()) Secundario(etiqueta); dentro() } },
                 )

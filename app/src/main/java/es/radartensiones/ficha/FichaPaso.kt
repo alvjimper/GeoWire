@@ -13,7 +13,7 @@ import es.radartensiones.datos.fecha
 import es.radartensiones.mapa.Contenido
 import es.radartensiones.mapa.PasoConTrafico
 import es.radartensiones.mapa.Seleccion
-import es.radartensiones.tema.Noche
+import es.radartensiones.tema.Tinta
 
 @Composable
 fun FichaPaso(p: PasoConTrafico, k: Contenido, alElegir: (Seleccion) -> Unit) {
@@ -29,7 +29,7 @@ fun FichaPaso(p: PasoConTrafico, k: Contenido, alElegir: (Seleccion) -> Unit) {
             if (ahora.size > 1) {
                 val hasta = t.hasta.toEpochDay().toInt()
                 Barograma(
-                    ahora, Noche.Rutas, CORTA.format(fecha(hasta - ahora.lastIndex)), CORTA.format(t.hasta),
+                    ahora, Tinta.Rutas, CORTA.format(fecha(hasta - ahora.lastIndex)), CORTA.format(t.hasta),
                     stringResource(R.string.paso_voz, barcos(t.semana), barcos(t.semanaAntes)),
                     { i -> stringResource(R.string.paso_lectura, CORTA.format(fecha(hasta - ahora.lastIndex + i)), barcos(ahora[i]), barcos(antes[i])) },
                     antes = antes,
@@ -40,7 +40,7 @@ fun FichaPaso(p: PasoConTrafico, k: Contenido, alElegir: (Seleccion) -> Unit) {
         Seccion(stringResource(R.string.paso_anio)) {
             val serie = remember(filas) { mediaMovil(filas) }
             Barograma(
-                serie.map { it.second }, Noche.Rutas, LARGA.format(fecha(serie.first().first)), LARGA.format(fecha(serie.last().first)),
+                serie.map { it.second }, Tinta.Rutas, LARGA.format(fecha(serie.first().first)), LARGA.format(fecha(serie.last().first)),
                 stringResource(R.string.paso_anio), { i -> stringResource(R.string.paso_dia, LARGA.format(fecha(serie[i].first)), barcos(serie[i].second)) },
             )
         }

@@ -15,16 +15,16 @@ android {
         applicationId = "es.radartensiones"
         minSdk = 36
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Pixel y emulador. En la fase 5 queda solo arm64.
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     buildTypes {
+        debug { ndk { abiFilters += listOf("arm64-v8a", "x86_64") } } // Pixel y emulador
         release {
-            // Provisional: la clave propia llega en la fase 5.
+            ndk { abiFilters += "arm64-v8a" }
+            // Clave de pruebas. `herramientas/firmar.ps1` la sustituye por la propia, cuya contraseña nunca pasa por Gradle.
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true

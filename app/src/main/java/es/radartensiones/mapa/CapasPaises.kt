@@ -6,6 +6,8 @@ import es.radartensiones.calculo.Paso
 import es.radartensiones.calculo.Sancionado
 import es.radartensiones.calculo.Trafico
 import es.radartensiones.calculo.Trama
+import es.radartensiones.tema.Tinta
+import es.radartensiones.tema.hex
 import java.io.Serializable
 import java.net.URI
 import kotlin.math.sqrt
@@ -57,7 +59,6 @@ class Lugar(val lat: Double, val lon: Double, val rango: Int, val marco: List<Do
 /** [lugares]: punto e importancia del rótulo de cada país. */
 class DatosCapas(val sanciones: List<Sancionado>, val citas: List<Cita>, val pasos: List<PasoConTrafico>, val lugares: Map<String, Lugar>)
 
-private const val VERDE = "#62D6B8"
 private val RUTAS = listOf("rutas", "rutas-caida", "pasos", "pasos-menores")
 private fun idTrama(t: Trama) = "sanciones-${t.name.lowercase()}"
 private fun ninguno(clave: String) = eq(get(clave), literal(""))
@@ -77,7 +78,7 @@ fun crearCapas(estilo: Style, dibujos: Dibujos) {
         estilo.addLayerBelow(
             LineLayer(if (cae) "rutas-caida" else "rutas", "rutas").apply {
                 setFilter(ninguno("paso"))
-                setProperties(lineColor(VERDE), lineOpacity(0.8f), lineJoin(Property.LINE_JOIN_ROUND))
+                setProperties(lineColor(Tinta.Rutas.hex()), lineOpacity(0.8f), lineJoin(Property.LINE_JOIN_ROUND))
                 if (cae) setProperties(lineDasharray(arrayOf(2f, 1.6f)))
             },
             "tierra",
@@ -93,10 +94,10 @@ fun crearCapas(estilo: Style, dibujos: Dibujos) {
     CapaConflictos.crear(estilo)
     // Con un país abierto, el resto se apaga y su contorno se marca.
     estilo.addLayerBelow(
-        FillLayer("resto", "paises").apply { setProperties(fillColor("#0B2230"), fillOpacity(0.62f), fillAntialias(false), visibility(Property.NONE)) }, "mares",
+        FillLayer("resto", "paises").apply { setProperties(fillColor(Tinta.MarProfundo.hex()), fillOpacity(0.62f), fillAntialias(false), visibility(Property.NONE)) }, "mares",
     )
     estilo.addLayerBelow(
-        LineLayer("elegido", "paises").apply { setProperties(lineColor("#E8F0EE"), lineWidth(1.4f), lineJoin(Property.LINE_JOIN_ROUND), visibility(Property.NONE)) }, "mares",
+        LineLayer("elegido", "paises").apply { setProperties(lineColor(Tinta.Papel.hex()), lineWidth(1.4f), lineJoin(Property.LINE_JOIN_ROUND), visibility(Property.NONE)) }, "mares",
     )
     for (menor in listOf(true, false)) {
         estilo.addLayerBelow(

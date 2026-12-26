@@ -21,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -29,7 +28,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.toColorInt
 import es.radartensiones.R
 import es.radartensiones.calculo.Cita
 import es.radartensiones.calculo.Componente
@@ -54,7 +52,7 @@ import es.radartensiones.mapa.ESPANOL
 import es.radartensiones.mapa.Rombo
 import es.radartensiones.mapa.Seleccion
 import es.radartensiones.tema.Letra
-import es.radartensiones.tema.Noche
+import es.radartensiones.tema.Tinta
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -131,7 +129,7 @@ fun FichaPais(p: Pais, c: Conflictos, k: Contenido, alElegir: (Seleccion) -> Uni
         }
         when {
             carga == Carga.BUSCANDO && titulares.isEmpty() -> Principal(stringResource(R.string.titulares_buscando))
-            carga == Carga.FALLO -> Principal(stringResource(if (titulares.isEmpty()) R.string.titulares_fallo else R.string.titulares_viejos))
+            carga == Carga.FALLO -> Principal(stringResource(if (titulares.isEmpty()) R.string.titulares_fallo else R.string.titulares_viejos) + " " + stringResource(R.string.titulares_reintento))
             titulares.isEmpty() -> Principal(stringResource(R.string.titulares_ninguno))
         }
     }
@@ -162,9 +160,9 @@ private fun IndiceConDesglose(t: Tension, v: Ventana, k: Contenido) {
             Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.ver_desglose), role = Role.Button) { abierto = !abierto }.semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("${i.total}", color = Noche.Papel, style = Letra.titulo.copy(fontSize = 44.sp, lineHeight = 50.sp, fontFeatureSettings = "tnum"))
+            Text("${i.total}", color = Tinta.Papel, style = Letra.titulo.copy(fontSize = 44.sp, lineHeight = 50.sp, fontFeatureSettings = "tnum"))
             Column(Modifier.weight(1f)) {
-                Text(i.tramo.replaceFirstChar { it.uppercase() }, color = Noche.Papel, style = Letra.titulo.copy(fontSize = 17.sp))
+                Text(i.tramo.replaceFirstChar { it.uppercase() }, color = Tinta.Papel, style = Letra.titulo.copy(fontSize = 17.sp))
                 Secundario(stringResource(if (i.parcial) R.string.indice_parcial else R.string.indice))
             }
             Secundario(stringResource(if (abierto) R.string.ocultar else R.string.desglose), Modifier.padding(vertical = 15.dp))
@@ -192,10 +190,10 @@ private fun Parte(c: Componente, puntos: Int?, maximo: Int, detalle: String) = C
             ),
             Modifier.weight(1f),
         )
-        Text(if (puntos == null) stringResource(R.string.sin_datos) else stringResource(R.string.puntos, puntos, maximo), color = Noche.Papel, style = Letra.etiqueta)
+        Text(if (puntos == null) stringResource(R.string.sin_datos) else stringResource(R.string.puntos, puntos, maximo), color = Tinta.Papel, style = Letra.etiqueta)
     }
-    if (puntos != null) Box(Modifier.fillMaxWidth().height(4.dp).background(Noche.Tierra, RoundedCornerShape(2.dp))) {
-        if (puntos > 0) Box(Modifier.fillMaxWidth(puntos / maximo.toFloat()).height(4.dp).background(Noche.Papel, RoundedCornerShape(2.dp)))
+    if (puntos != null) Box(Modifier.fillMaxWidth().height(4.dp).background(Tinta.Tierra, RoundedCornerShape(2.dp))) {
+        if (puntos > 0) Box(Modifier.fillMaxWidth(puntos / maximo.toFloat()).height(4.dp).background(Tinta.Papel, RoundedCornerShape(2.dp)))
     }
     Secundario(detalle)
 }
@@ -232,7 +230,7 @@ private fun Perfil(p: Pais, k: Contenido) {
     Seccion(stringResource(R.string.perfil)) {
         val mayor = valores.indices.maxBy { valores[it] }
         Barograma(
-            valores, Noche.Conflictos, MES_CORTO.format(meses.first().first), MES_CORTO.format(meses.last().first),
+            valores, Tinta.Conflictos, MES_CORTO.format(meses.first().first), MES_CORTO.format(meses.last().first),
             stringResource(R.string.perfil_voz, muertes(valores.last()), MES.format(fin), muertes(valores[mayor]), MES.format(meses[mayor].first)),
             { i ->
                 val f = meses[i].second
@@ -258,7 +256,7 @@ private fun ConflictosDe(p: Pais, t: Tension, c: Conflictos, k: Contenido, alEle
         for ((f, e, n) in suyos) {
             val actores = remember(e) { Familias.actores(e, k.ucdp).joinToString(", ") }
             Fila(
-                { Anillos(Color(f.color.toColorInt()), Modifier.size(26.dp)) }, if (f.id == Familias.RESTO) stringResource(R.string.familia_resto) else f.nombre,
+                { Anillos(Tinta.familia(f.color), Modifier.size(26.dp)) }, if (f.id == Familias.RESTO) stringResource(R.string.familia_resto) else f.nombre,
                 actores.ifEmpty { stringResource(R.string.sin_identificar) }, muertes(n),
             ) { alElegir(Seleccion(Capa.CONFLICTOS, "${f.id}")) }
         }

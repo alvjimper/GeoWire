@@ -31,7 +31,7 @@ import es.radartensiones.datos.situacion
 import es.radartensiones.mapa.Contenido
 import es.radartensiones.mapa.ESPANOL
 import es.radartensiones.tema.Letra
-import es.radartensiones.tema.Noche
+import es.radartensiones.tema.Tinta
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
@@ -56,12 +56,12 @@ fun magnitud(x: Double): String {
     return f.format(valor) + unidad
 }
 
-@Composable fun Principal(t: String, modifier: Modifier = Modifier) = Text(t, modifier, Noche.Papel, style = Letra.lectura)
-@Composable fun Secundario(t: String, modifier: Modifier = Modifier) = Text(t, modifier, Noche.Bruma, style = Letra.etiqueta)
+@Composable fun Principal(t: String, modifier: Modifier = Modifier) = Text(t, modifier, Tinta.Papel, style = Letra.lectura)
+@Composable fun Secundario(t: String, modifier: Modifier = Modifier) = Text(t, modifier, Tinta.Bruma, style = Letra.etiqueta)
 
 @Composable
 fun Seccion(titulo: String, cuerpo: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    Text(titulo, Modifier.semantics { heading() }, Noche.Papel, style = Letra.titulo.copy(fontSize = 16.sp, lineHeight = 21.sp))
+    Text(titulo, Modifier.semantics { heading() }, Tinta.Papel, style = Letra.titulo.copy(fontSize = 16.sp, lineHeight = 21.sp))
     cuerpo()
 }
 
@@ -74,9 +74,9 @@ fun Fila(muestra: (@Composable () -> Unit)?, titulo: String, detalle: String, ci
     muestra?.invoke()
     Column(Modifier.weight(1f)) {
         Principal(titulo)
-        Text(detalle, color = Noche.Bruma, style = Letra.etiqueta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(detalle, color = Tinta.Bruma, style = Letra.etiqueta, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
-    cifra?.let { Text(it, color = Noche.Papel, style = Letra.etiqueta) }
+    cifra?.let { Text(it, color = Tinta.Papel, style = Letra.etiqueta) }
 }
 
 @Composable
@@ -102,7 +102,7 @@ fun Enlace(texto: String, url: String) {
     Text(
         texto,
         Modifier.clickable(role = Role.Button) { try { abrir.openUri(url) } catch (_: IllegalArgumentException) { } }.heightIn(min = 48.dp).padding(vertical = 14.dp),
-        Noche.Papel, style = Letra.etiqueta.copy(textDecoration = TextDecoration.Underline),
+        Tinta.Papel, style = Letra.etiqueta.copy(textDecoration = TextDecoration.Underline),
     )
 }
 

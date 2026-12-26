@@ -14,17 +14,23 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import es.radartensiones.R
+import es.radartensiones.tema.DIA
+import es.radartensiones.tema.NOCHE
+import es.radartensiones.tema.Tinta
+import es.radartensiones.tema.hex
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.maplibre.android.MapLibre
-import org.maplibre.android.RenderingEngine
 import org.maplibre.android.WellKnownTileServer
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -41,13 +47,11 @@ private val INICIO = CameraPosition.Builder().target(LatLng(24.0, 32.0)).zoom(1.
 data class Encuadre(val lat: Double, val lon: Double, val zoom: Double)
 
 /**
- * Extras de adb para probar: --es motor vulkan|opengl, --ez medir true, --es camara lat,lon,zoom, --es capas sanciones,rutas, --es ficha SDN|chokepoint6.
- * Con [motor] null decide MapLibre.
+ * Extras de adb para probar: --ez medir true, --es camara lat,lon,zoom, --es capas sanciones,rutas, --es ficha SDN|chokepoint6.
  */
-class Ajustes(val motor: String?, val medir: Boolean, val camara: CameraPosition, val capas: Set<Capa>, val ficha: Seleccion?) {
+class Ajustes(val medir: Boolean, val camara: CameraPosition, val capas: Set<Capa>, val ficha: Seleccion?) {
     companion object {
         fun de(i: Intent) = Ajustes(
-            i.getStringExtra("motor"),
             i.getBooleanExtra("medir", false),
             i.getStringExtra("camara")?.split(",")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 3 }
                 ?.let { (lat, lon, z) -> CameraPosition.Builder().target(LatLng(lat, lon)).zoom(z).build() } ?: INICIO,
@@ -105,7 +109,7 @@ fun Mapa(
         m.setLatLngBoundsForCameraTarget(LatLngBounds.from(85.0, 180.0, -75.0, -180.0))
         mapa = m
         estilo = suspendCancellableCoroutine { c ->
-            m.setStyle(Style.Builder().fromUri("asset://mapa/estilo_noche.json")) { c.resume(it) }
+            m.setStyle(Style.Builder().fromJson(estiloJson(contexto))) { c.resume(it) }
         }.also { crearCapas(it, dibujos) }
     }
 
@@ -117,7 +121,7 @@ fun Mapa(
         yaRevelado = true
         if (animar) CapaConflictos.revelar(e) else CapaConflictos.destacar(e, elegida)
         listo = true
-        if (ajustes.medir) mapa?.let { medirFps(it, ajustes.motor) }
+        if (ajustes.medir) mapa?.let { medirFps(it) }
     }
 
     LaunchedEffect(estilo, capas) { ponerCapas(estilo ?: return@LaunchedEffect, capas ?: return@LaunchedEffect, dibujos) }
@@ -147,16 +151,22 @@ fun Mapa(
         onDispose { mapa?.removeOnMapClickListener(oyente) }
     }
 
-    AndroidView(factory = { vista }, modifier = modifier)
+    // TalkBack no puede leer un mapa: se le remite a la lista equivalente.
+    val voz = stringResource(R.string.mapa_voz)
+    AndroidView(factory = { vista.apply { contentDescription = voz } }, modifier = modifier)
+}
+
+/** El estilo lleva los colores de noche; de día se cambian aquí para no mantener dos archivos iguales. */
+private fun estiloJson(contexto: Context): String {
+    val noche = contexto.assets.open("mapa/estilo.json").use { it.readBytes().decodeToString() }
+    if (!Tinta.dia) return noche
+    val cambios = with(NOCHE) { listOf(marProfundo, tierra, costa, papel, bruma) }.zip(with(DIA) { listOf(marProfundo, tierra, costa, papel, bruma) })
+        .map { (a, b) -> a.hex() to b.hex() } + listOf("#86A9B8" to "#2F6480", "#C9D7D8" to "#33505C") // mares y países pequeños
+    return cambios.fold(noche) { t, (a, b) -> t.replace(a, b) }
 }
 
 private fun crearVista(contexto: Context, ajustes: Ajustes): MapView {
-    val tipo = when (ajustes.motor) {
-        "opengl" -> RenderingEngine.Type.OPENGL
-        "vulkan" -> RenderingEngine.Type.VULKAN
-        else -> null
-    }
-    MapLibre.getInstance(contexto, null, WellKnownTileServer.MapLibre, tipo)
+    MapLibre.getInstance(contexto, null, WellKnownTileServer.MapLibre)
     val opciones = MapLibreMapOptions.createFromAttributes(contexto)
         .camera(ajustes.camara)
         .logoEnabled(false)
@@ -164,15 +174,15 @@ private fun crearVista(contexto: Context, ajustes: Ajustes): MapView {
         .compassEnabled(false)
         .rotateGesturesEnabled(false)
         .tiltGesturesEnabled(false)
-        .foregroundLoadColor(0xFF0B2230.toInt())
+        .foregroundLoadColor(Tinta.MarProfundo.toArgb())
     return MapView(contexto, opciones).apply {
         onCreate(null)
         setMaximumFps(120)
     }
 }
 
-/** Recorrido fijo de cámara para comparar motores. Escribe los fps en el registro con la etiqueta RADAR_FPS. */
-private suspend fun medirFps(mapa: MapLibreMap, motor: String?) {
+/** Recorrido fijo de cámara para medir. Escribe los fps en el registro con la etiqueta RADAR_FPS. */
+private suspend fun medirFps(mapa: MapLibreMap) {
     val muestras = ArrayList<Double>()
     mapa.setOnFpsChangedListener { muestras += it }
     val ruta = listOf(LatLng(15.0, 100.0) to 2.5, LatLng(48.0, 35.0) to 4.5, LatLng(10.0, 10.0) to 3.0, LatLng(5.0, -74.0) to 4.5, LatLng(24.0, 32.0) to 1.75)
@@ -190,6 +200,6 @@ private suspend fun medirFps(mapa: MapLibreMap, motor: String?) {
     mapa.setOnFpsChangedListener(null)
     val o = muestras.sorted()
     if (o.isNotEmpty()) {
-        Log.i("RADAR_FPS", "motor=${motor ?: "auto"} muestras=${o.size} media=%.1f mediana=%.1f p5=%.1f".format(o.average(), o[o.size / 2], o[o.size / 20]))
+        Log.i("RADAR_FPS", "muestras=${o.size} media=%.1f mediana=%.1f p5=%.1f".format(o.average(), o[o.size / 2], o[o.size / 20]))
     }
 }

@@ -1,6 +1,6 @@
 {
   "version": 8,
-  "name": "Carta nocturna",
+  "name": "Carta náutica",
   "glyphs": "asset://glifos/{fontstack}/{range}.pbf",
   "transition": { "duration": 0, "delay": 0 },
   "sources": {

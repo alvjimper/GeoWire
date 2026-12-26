@@ -12,7 +12,7 @@ import androidx.core.content.res.ResourcesCompat
 import es.radartensiones.R
 import es.radartensiones.calculo.Cita
 import es.radartensiones.calculo.Trama
-import es.radartensiones.tema.Noche
+import es.radartensiones.tema.Tinta
 import java.time.format.DateTimeFormatter
 
 /** Imágenes que el mapa necesita como mapa de bits: tramas, rombos y anillos. */
@@ -32,7 +32,7 @@ class Dibujos(contexto: Context) {
 
     /** Baldosa de rayas diagonales que casa consigo misma por los cuatro lados. */
     fun trama(t: Trama): Bitmap = lienzo(if (t == Trama.PAIS) 6f else 16f) { l ->
-        val p = trazo(Noche.Sanciones, if (t == Trama.PAIS) 1.3f else 1.1f)
+        val p = trazo(Tinta.Sanciones, if (t == Trama.PAIS) 1.3f else 1.1f)
         if (t == Trama.SIN_CONFIRMAR) {
             drawLine(l * 0.3f, l * 0.7f, l * 0.7f, l * 0.3f, p)
         } else {
@@ -44,21 +44,21 @@ class Dibujos(contexto: Context) {
     fun rombo(cae: Boolean): Bitmap = lienzo(16f) { l ->
         val m = 2f * dp
         val rombo = Path().apply { moveTo(l / 2, m); lineTo(l - m, l / 2); lineTo(l / 2, l - m); lineTo(m, l / 2); close() }
-        drawPath(rombo, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (if (cae) Noche.MarProfundo else Noche.Rutas).toArgb() })
-        drawPath(rombo, trazo(if (cae) Noche.Rutas else Noche.MarProfundo, if (cae) 1.8f else 1f))
+        drawPath(rombo, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (if (cae) Tinta.MarProfundo else Tinta.Rutas).toArgb() })
+        drawPath(rombo, trazo(if (cae) Tinta.Rutas else Tinta.MarProfundo, if (cae) 1.8f else 1f))
     }
 
     fun anillo(c: Cita): Bitmap = lienzo(30f) { l ->
         val r = l / 2 - 2f * dp
-        drawCircle(l / 2, l / 2, l / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Noche.MarProfundo.toArgb() })
-        drawCircle(l / 2, l / 2, r, trazo(Noche.Elecciones.copy(alpha = 0.3f), 1f))
-        val arco = trazo(Noche.Elecciones, 2.6f)
+        drawCircle(l / 2, l / 2, l / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Tinta.MarProfundo.toArgb() })
+        drawCircle(l / 2, l / 2, r, trazo(Tinta.Elecciones.copy(alpha = 0.3f), 1f))
+        val arco = trazo(Tinta.Elecciones, 2.6f)
         if (!c.exacta) arco.pathEffect = DashPathEffect(floatArrayOf(2.6f * dp, 2.6f * dp), 0f)
         drawArc(l / 2 - r, l / 2 - r, l / 2 + r, l / 2 + r, -90f, 360f * (c.cierre ?: 1f), false, arco)
         val texto = c.enAnillo()
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = letra; fontVariationSettings = "'wght' 600, 'wdth' 80"; textAlign = Paint.Align.CENTER
-            color = Noche.Papel.toArgb(); textSize = (if (texto.length > 3) 9.5f else 11.5f) * dp
+            color = Tinta.Papel.toArgb(); textSize = (if (texto.length > 3) 9.5f else 11.5f) * dp
         }
         drawText(texto, l / 2, l / 2 - (p.ascent() + p.descent()) / 2, p)
     }

@@ -7,6 +7,7 @@ import es.radartensiones.calculo.Isobaras
 import es.radartensiones.calculo.Ventana
 import es.radartensiones.datos.EventoUcdp
 import es.radartensiones.datos.PaisUcdp
+import es.radartensiones.tema.Tinta
 import java.util.Locale
 import kotlinx.coroutines.delay
 import org.maplibre.android.maps.MapLibreMap
@@ -64,7 +65,7 @@ fun prepararConflictos(eventos: List<EventoUcdp>, ventana: Ventana, paises: List
     )
 }
 
-private fun Familia.props() = """"familia":$id,"color":"$color""""
+private fun Familia.props() = """"familia":$id,"color":"${Tinta.hexFamilia(color)}""""
 private fun n(x: Double) = String.format(Locale.ROOT, "%.3f", x)
 internal fun rasgo(geometria: String, props: String) =
     """{"type":"Feature","properties":{$props},"geometry":$geometria}"""

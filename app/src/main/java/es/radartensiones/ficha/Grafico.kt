@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.radartensiones.tema.Letra
-import es.radartensiones.tema.Noche
+import es.radartensiones.tema.Tinta
 import kotlin.math.roundToInt
 
 /**
@@ -40,7 +40,7 @@ fun Barograma(valores: List<Double>, color: Color, inicio: String, fin: String, 
     val i = tocado ?: valores.lastIndex
     val maximo = maxOf(valores.max(), antes?.max() ?: 0.0, 1.0)
     Column(modifier.semantics(mergeDescendants = true) { contentDescription = resumen }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(lectura(i), color = Noche.Papel, style = Letra.etiqueta)
+        Text(lectura(i), color = Tinta.Papel, style = Letra.etiqueta)
         Canvas(
             Modifier.fillMaxWidth().height(72.dp)
                 .pointerInput(valores) {
@@ -53,21 +53,21 @@ fun Barograma(valores: List<Double>, color: Color, inicio: String, fin: String, 
         ) {
             val borde = 5.dp.toPx()
             fun punto(k: Int, serie: List<Double> = valores) = Offset(borde + (size.width - 2 * borde) * k / valores.lastIndex, (size.height - borde) - (size.height - 2 * borde) * (serie[k] / maximo).toFloat())
-            drawLine(Noche.Costa, Offset(0f, size.height - borde), Offset(size.width, size.height - borde), 1.dp.toPx())
+            drawLine(Tinta.Costa, Offset(0f, size.height - borde), Offset(size.width, size.height - borde), 1.dp.toPx())
             fun linea(serie: List<Double>) = Path().apply { serie.indices.forEach { k -> punto(k, serie).let { if (k == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } } }
             antes?.let {
                 val raya = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx()))
-                drawPath(linea(it), Noche.Bruma, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = raya))
+                drawPath(linea(it), Tinta.Bruma, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = raya))
             }
             drawPath(linea(valores), color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             val p = punto(i)
-            if (tocado != null) drawLine(Noche.Bruma, Offset(p.x, 0f), Offset(p.x, size.height - borde), 1.dp.toPx())
-            drawCircle(Noche.MarProfundo, 6.dp.toPx(), p)
+            if (tocado != null) drawLine(Tinta.Bruma, Offset(p.x, 0f), Offset(p.x, size.height - borde), 1.dp.toPx())
+            drawCircle(Tinta.MarProfundo, 6.dp.toPx(), p)
             drawCircle(color, 4.dp.toPx(), p)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(inicio, color = Noche.Bruma, style = Letra.etiqueta)
-            Text(fin, color = Noche.Bruma, style = Letra.etiqueta)
+            Text(inicio, color = Tinta.Bruma, style = Letra.etiqueta)
+            Text(fin, color = Tinta.Bruma, style = Letra.etiqueta)
         }
     }
 }

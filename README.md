@@ -1,0 +1,54 @@
+# Radar de tensiones
+
+App Android personal y no comercial para un Pixel 10 Pro. Muestra en un mapamundi dónde hay tensión geopolítica y por qué, con la fuente y la fecha de cada dato.
+
+El móvil pide los datos directamente a cada fuente. No hay servidor, cuentas, claves, analítica ni ubicación. Después de instalarla, no hace falta el PC.
+
+## Instalarla
+
+1. En el móvil: **Ajustes > Información del teléfono**, pulsa siete veces **Número de compilación**. Después, en **Sistema > Opciones para desarrolladores**, activa **Depuración USB**.
+2. Conecta el móvil por USB y acepta el aviso.
+3. En PowerShell, desde esta carpeta:
+
+       powershell -ExecutionPolicy Bypass -File herramientas\firmar.ps1 -Instalar
+
+La primera vez crea tu clave de firma y te pide una contraseña. El APK queda en `entrega\radar-de-tensiones.apk`; también puedes copiarlo al móvil y abrirlo allí.
+
+Si el móvil tiene una versión de pruebas, Android rechaza el cambio de firma. Desinstálala una vez y repite. Los datos se vuelven a descargar.
+
+## Guardar la clave de firma
+
+Está en `C:\Users\<tu usuario>\Claves\radar-tensiones.jks`, fuera del proyecto.
+
+- Guarda una copia del archivo fuera del PC y la contraseña en tu gestor de contraseñas.
+- No la subas a ningún repositorio. `.gitignore` excluye los archivos `.jks` y `.keystore`.
+- Si la pierdes, la app instalada sigue funcionando. Para actualizarla tendrás que desinstalarla y crear otra clave.
+
+## Actualizar los datos
+
+Se actualizan solos una vez al día, con batería suficiente. Los conflictos, la prensa y las personas sancionadas esperan al Wi-Fi, porque ocupan más. Para hacerlo a mano: toca **Fuentes y método** y después **Buscar datos nuevos**.
+
+Los datos nuevos sustituyen a los antiguos, así que la app no crece con el uso.
+
+## Actualizar la app
+
+Cambia el código, sube `versionCode` en `app/build.gradle.kts` y repite el paso 3 con la misma clave.
+
+Hay algo que solo cambia así: la tabla de **sanciones de la UE y la ONU**. Se revisa a mano en `herramientas/regimenes.py`. Cuando vence el plazo de un régimen, la app lo marca como pendiente de confirmar hasta que instales una versión revisada.
+
+## Si una fuente deja de funcionar
+
+La app conserva el último dato válido y lo avisa arriba y en **Fuentes y método**. Si dura semanas, la fuente habrá cambiado de formato y hay que corregir su objeto en `datos/Fuentes.kt` o `datos/Ucdp.kt`.
+
+## Añadir una fuente
+
+2. En `datos/Fuentes.kt`, crea un objeto que descargue, valide y devuelva filas. Si la respuesta no es de fiar, lanza `Anomalia`.
+3. En `datos/Base.kt`, añade su tabla y sube la versión de la base.
+4. En `datos/Sincronizador.kt`, añádela a `Fuente`, con cada cuántos días se pide y cuándo se considera atrasada, y a `ejecutar`, que la guarda en una transacción.
+5. En `metodo/Metodo.kt`, añade su nombre, su licencia y su enlace.
+6. Añade tests en `FuentesTest` y `SincronizadorTest`, y vuelve a generar la copia inicial.
+
+## Más información
+
+
+Licencias de los datos: UCDP, CC BY 4.0. OpenSanctions, CC BY-NC 4.0. Banco Mundial, CC BY 4.0. Wikipedia, CC BY-SA 4.0. Wikidata, CC0. Natural Earth, dominio público. GDELT e IMF PortWatch, uso libre citando la fuente. **OpenSanctions impide el uso comercial.**

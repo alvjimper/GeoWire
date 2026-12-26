@@ -29,9 +29,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.toColorInt
 import es.radartensiones.R
 import es.radartensiones.calculo.Familia
 import es.radartensiones.calculo.Familias
@@ -61,7 +61,7 @@ import es.radartensiones.ficha.porcentaje
 import es.radartensiones.ficha.subtitulo
 import es.radartensiones.ficha.tipo
 import es.radartensiones.tema.Letra
-import es.radartensiones.tema.Noche
+import es.radartensiones.tema.Tinta
 
 private val NOMBRES = mapOf(Capa.CONFLICTOS to R.string.capa_conflictos, Capa.SANCIONES to R.string.capa_sanciones, Capa.ELECCIONES to R.string.capa_elecciones, Capa.RUTAS to R.string.capa_rutas)
 
@@ -77,6 +77,7 @@ fun Panel(
     alCambiar: (Capa) -> Unit,
     alAbrir: (Capa?) -> Unit,
     alElegir: (Seleccion?) -> Unit,
+    alMetodo: () -> Unit,
     modifier: Modifier,
 ) {
     val familia = elegido?.takeIf { it.capa == Capa.CONFLICTOS }?.let { s -> c.datos.familias.firstOrNull { "${it.id}" == s.clave } }
@@ -103,7 +104,7 @@ fun Panel(
             Cabecera({ Anillos(familia.tinta(), Modifier.size(30.dp)) }, familia.titulo(), "") { alElegir(null) }
         }) { FichaFamilia(familia, c.ventana, k, alElegir) }
         // Con letra grande o en horizontal, los interruptores necesitan más sitio.
-        else -> Hoja("inicio", if (LocalDensity.current.fontScale > 1.4f || alto < 600.dp) ALTURA_FICHA else ALTURA_RESUMEN, alto, modifier, { Interruptores(activas, alCambiar, alAbrir) }) { Resumen(k, Capa.ELECCIONES in activas, alElegir) }
+        else -> Hoja("inicio", if (LocalDensity.current.fontScale > 1.4f || alto < 600.dp) ALTURA_FICHA else ALTURA_RESUMEN, alto, modifier, { Interruptores(activas, alCambiar, alAbrir) }) { Resumen(k, Capa.ELECCIONES in activas, alElegir, alMetodo) }
     }
 }
 
@@ -126,14 +127,14 @@ private fun Cabecera(muestra: (@Composable () -> Unit)?, titulo: String, detalle
 ) {
     muestra?.invoke()
     Column(Modifier.weight(1f)) {
-        Text(titulo, Modifier.semantics { heading() }, Noche.Papel, style = Letra.titulo)
+        Text(titulo, Modifier.semantics { heading() }, Tinta.Papel, style = Letra.titulo)
         if (detalle.isNotEmpty()) Secundario(detalle)
     }
     Secundario(stringResource(R.string.cerrar), Modifier.clickable(role = Role.Button, onClick = alCerrar).padding(horizontal = 12.dp, vertical = 15.dp))
 }
 
 @Composable
-private fun Resumen(k: Contenido, elecciones: Boolean, alElegir: (Seleccion) -> Unit) {
+private fun Resumen(k: Contenido, elecciones: Boolean, alElegir: (Seleccion) -> Unit, alMetodo: () -> Unit) {
     Seccion(stringResource(R.string.cambios)) {
         k.cambios.forEach { t ->
             val m = t.muertes!!
@@ -150,6 +151,10 @@ private fun Resumen(k: Contenido, elecciones: Boolean, alElegir: (Seleccion) -> 
     Seccion(stringResource(R.string.mayor_tension)) {
         k.porTension.take(10).forEach { t -> FilaPais(t, k) { alElegir(Seleccion(null, t.pais.iso)) } }
         Secundario(stringResource(R.string.indice_nota))
+        Text(
+            stringResource(R.string.ver_metodo), Modifier.clickable(role = Role.Button, onClick = alMetodo).heightIn(min = 48.dp).padding(vertical = 14.dp),
+            Tinta.Papel, style = Letra.etiqueta.copy(textDecoration = TextDecoration.Underline),
+        )
     }
 }
 
@@ -158,9 +163,9 @@ private fun Interruptor(capa: Capa, activa: Boolean, alCambiar: () -> Unit, alAb
     val forma = RoundedCornerShape(12.dp)
     val nombre = stringResource(NOMBRES.getValue(capa))
     val ver = stringResource(R.string.ver_leyenda, nombre)
-    val tinta = if (activa) Noche.Papel else Noche.Bruma
+    val tinta = if (activa) Tinta.Papel else Tinta.Bruma
     Row(
-        modifier.clip(forma).background(if (activa) Noche.Tierra else Color.Transparent).border(1.dp, if (activa) Color.Transparent else Noche.Tierra, forma),
+        modifier.clip(forma).background(if (activa) Tinta.Tierra else Color.Transparent).border(1.dp, if (activa) Color.Transparent else Tinta.Tierra, forma),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -178,7 +183,7 @@ private fun Interruptor(capa: Capa, activa: Boolean, alCambiar: () -> Unit, alAb
         Text(
             stringResource(R.string.ver),
             Modifier.clickable(role = Role.Button, onClick = alAbrir).semantics { contentDescription = ver }.padding(horizontal = 12.dp, vertical = 15.dp),
-            Noche.Bruma, style = Letra.etiqueta,
+            Tinta.Bruma, style = Letra.etiqueta,
         )
     }
 }
@@ -190,7 +195,7 @@ private fun Clave(muestra: @Composable () -> Unit, texto: String) = Row(
     Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
 ) {
     muestra()
-    Text(texto, color = Noche.Papel, style = Letra.lectura)
+    Text(texto, color = Tinta.Papel, style = Letra.lectura)
 }
 
 /** Explicación, y debajo la fuente en segundo plano. */
@@ -198,13 +203,13 @@ private fun Clave(muestra: @Composable () -> Unit, texto: String) = Row(
 private fun Notas(vararg parrafos: String, fuente: String) = Column(
     Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
 ) {
-    parrafos.forEach { Text(it, color = Noche.Papel, style = Letra.lectura) }
-    Text(fuente, color = Noche.Bruma, style = Letra.etiqueta)
+    parrafos.forEach { Text(it, color = Tinta.Papel, style = Letra.lectura) }
+    Text(fuente, color = Tinta.Bruma, style = Letra.etiqueta)
 }
 
 @Composable
 private fun ListaConflictos(c: Conflictos, alElegir: (Seleccion) -> Unit) {
-    Clave({ Anillos(Noche.Papel, Modifier.size(26.dp)) }, stringResource(R.string.familias_clave))
+    Clave({ Anillos(Tinta.Papel, Modifier.size(26.dp)) }, stringResource(R.string.familias_clave))
     c.datos.familias.forEach { f ->
         Fila(
             { Anillos(f.tinta(), Modifier.size(26.dp)) }, f.titulo(),
@@ -294,4 +299,4 @@ private fun FichaFamilia(f: Familia, v: Ventana, k: Contenido, alElegir: (Selecc
 
 @Composable
 private fun Familia.titulo() = if (id == Familias.RESTO) stringResource(R.string.familia_resto) else nombre
-private fun Familia.tinta() = Color(color.toColorInt())
+private fun Familia.tinta() = Tinta.familia(color)
