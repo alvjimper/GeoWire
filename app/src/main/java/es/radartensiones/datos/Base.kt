@@ -93,7 +93,7 @@ abstract class Datos {
     @Query("SELECT * FROM Abierto WHERE iso = :iso") abstract suspend fun abierto(iso: String): Abierto?
     @Query("SELECT COUNT(DISTINCT iso) FROM Titular") abstract suspend fun paisesConTitulares(): Int
     @Query("SELECT * FROM Estado") abstract suspend fun estados(): List<Estado>
-    @Query("SELECT * FROM Estado WHERE fuente = :fuente") abstract fun observar(fuente: String): Flow<Estado?>
+    @Query("SELECT * FROM Estado") abstract fun observar(): Flow<List<Estado>>
 
     @Insert abstract suspend fun ponerEventos(x: List<Evento>)
     @Insert abstract suspend fun ponerSerie(x: List<MesUcdp>)

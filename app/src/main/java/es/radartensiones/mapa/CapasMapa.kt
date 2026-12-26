@@ -66,9 +66,10 @@ fun prepararConflictos(eventos: List<EventoUcdp>, ventana: Ventana, paises: List
 
 private fun Familia.props() = """"familia":$id,"color":"$color""""
 private fun n(x: Double) = String.format(Locale.ROOT, "%.3f", x)
-private fun rasgo(geometria: String, props: String) =
+internal fun rasgo(geometria: String, props: String) =
     """{"type":"Feature","properties":{$props},"geometry":$geometria}"""
-private fun coleccion(rasgos: Sequence<String>) =
+internal const val VACIO = """{"type":"FeatureCollection","features":[]}"""
+internal fun coleccion(rasgos: Sequence<String>) =
     rasgos.joinToString(",", """{"type":"FeatureCollection","features":[""", "]}")
 
 object CapaConflictos {
@@ -77,6 +78,7 @@ object CapaConflictos {
     private val ultimo = Isobaras.NIVELES.lastIndex
 
     private fun id(nivel: Int) = "isobara-$nivel"
+    val capas = (0..ultimo).map(::id) + "eventos"
 
     /** De cerca mandan los eventos: las curvas se retiran a un segundo plano. */
     private fun opacidad(nivel: Int, elegida: Int?) = (0.5f + 0.5f * nivel / ultimo).let {
@@ -91,15 +93,10 @@ object CapaConflictos {
         if (elegida == null) literal(valor)
         else switchCase(eq(get("familia"), literal(elegida)), literal(valor), literal(valor * 0.16f))
 
-    fun anadir(estilo: Style, datos: DatosConflictos, visible: Boolean) {
-        // Con datos nuevos, las capas ya existen y solo cambia su contenido.
-        estilo.getSourceAs<GeoJsonSource>("isobaras")?.let {
-            it.setGeoJson(datos.isobaras)
-            estilo.getSourceAs<GeoJsonSource>("eventos")?.setGeoJson(datos.puntos)
-            return
-        }
-        estilo.addSource(GeoJsonSource("isobaras", datos.isobaras, GeoJsonOptions().withTolerance(0.2f)))
-        estilo.addSource(GeoJsonSource("eventos", datos.puntos))
+    /** Crea las capas vacías. Los datos llegan después y se cambian sin tocar el orden. */
+    fun crear(estilo: Style) {
+        estilo.addSource(GeoJsonSource("isobaras", VACIO, GeoJsonOptions().withTolerance(0.2f)))
+        estilo.addSource(GeoJsonSource("eventos", VACIO))
         estilo.addLayerBelow(
             CircleLayer("eventos", "eventos").apply {
                 minZoom = 3.8f
@@ -130,12 +127,17 @@ object CapaConflictos {
                         lineSortKey(get("familia")),
                         lineJoin(Property.LINE_JOIN_ROUND),
                         lineWidth(interpolate(linear(), zoom(), stop(1, ancho), stop(5, ancho * 1.5f))),
-                        if (visible) lineOpacity(opacidad(nivel, null)) else lineOpacity(0f),
+                        lineOpacity(0f),
                     )
                 },
                 DEBAJO_DE,
             )
         }
+    }
+
+    fun poner(estilo: Style, datos: DatosConflictos) {
+        estilo.getSourceAs<GeoJsonSource>("isobaras")?.setGeoJson(datos.isobaras)
+        estilo.getSourceAs<GeoJsonSource>("eventos")?.setGeoJson(datos.puntos)
     }
 
     /** Dibuja las curvas una sola vez, de dentro hacia fuera, en 900 ms. */

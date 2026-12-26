@@ -41,16 +41,18 @@ private val INICIO = CameraPosition.Builder().target(LatLng(24.0, 32.0)).zoom(1.
 data class Encuadre(val lat: Double, val lon: Double, val margenInferior: Int)
 
 /**
- * Extras de adb para probar: --es motor vulkan|opengl, --ez medir true, --es camara lat,lon,zoom.
+ * Extras de adb para probar: --es motor vulkan|opengl, --ez medir true, --es camara lat,lon,zoom, --es capas sanciones,rutas.
  * Con [motor] null decide MapLibre.
  */
-class Ajustes(val motor: String?, val medir: Boolean, val camara: CameraPosition) {
+class Ajustes(val motor: String?, val medir: Boolean, val camara: CameraPosition, val capas: Set<Capa>) {
     companion object {
         fun de(i: Intent) = Ajustes(
             i.getStringExtra("motor"),
             i.getBooleanExtra("medir", false),
             i.getStringExtra("camara")?.split(",")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 3 }
                 ?.let { (lat, lon, z) -> CameraPosition.Builder().target(LatLng(lat, lon)).zoom(z).build() } ?: INICIO,
+            i.getStringExtra("capas")?.uppercase()?.split(",")?.mapNotNull { n -> Capa.entries.firstOrNull { it.name == n } }?.toSet()
+                ?: setOf(Capa.CONFLICTOS, Capa.RUTAS),
         )
     }
 }
@@ -58,14 +60,17 @@ class Ajustes(val motor: String?, val medir: Boolean, val camara: CameraPosition
 @Composable
 fun Mapa(
     datos: DatosConflictos?,
+    capas: DatosCapas?,
+    activas: Set<Capa>,
     ajustes: Ajustes,
     elegida: Int?,
     encuadre: Encuadre?,
-    alTocar: (Int?) -> Unit,
+    alTocar: (Seleccion?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val contexto = LocalContext.current
     val vista = remember { crearVista(contexto, ajustes) }
+    val dibujos = remember { Dibujos(contexto) }
     var mapa by remember { mutableStateOf<MapLibreMap?>(null) }
     var estilo by remember { mutableStateOf<Style?>(null) }
     var listo by remember { mutableStateOf(false) }
@@ -99,20 +104,22 @@ fun Mapa(
         mapa = m
         estilo = suspendCancellableCoroutine { c ->
             m.setStyle(Style.Builder().fromUri("asset://mapa/estilo_noche.json")) { c.resume(it) }
-        }
+        }.also { crearCapas(it, dibujos) }
     }
 
     LaunchedEffect(estilo, datos) {
         val e = estilo ?: return@LaunchedEffect
         val d = datos ?: return@LaunchedEffect
         val animar = !yaRevelado && ValueAnimator.areAnimatorsEnabled()
-        CapaConflictos.anadir(e, d, visible = !animar)
+        CapaConflictos.poner(e, d)
         yaRevelado = true
-        if (animar) CapaConflictos.revelar(e)
+        if (animar) CapaConflictos.revelar(e) else CapaConflictos.destacar(e, elegida)
         listo = true
         if (ajustes.medir) mapa?.let { medirFps(it, ajustes.motor) }
     }
 
+    LaunchedEffect(estilo, capas) { ponerCapas(estilo ?: return@LaunchedEffect, capas ?: return@LaunchedEffect, dibujos) }
+    LaunchedEffect(estilo, activas) { mostrarCapas(estilo ?: return@LaunchedEffect, activas) }
     LaunchedEffect(estilo, listo, elegida) { if (listo) estilo?.let { CapaConflictos.destacar(it, elegida) } }
 
     LaunchedEffect(mapa, encuadre) {
@@ -129,7 +136,7 @@ fun Mapa(
         val oyente = MapLibreMap.OnMapClickListener { punto ->
             mapa?.let { m ->
                 val p = m.projection.toScreenLocation(punto)
-                tocar(CapaConflictos.familiaEn(m, p.x, p.y, margenTacto))
+                tocar(loTocado(m, p.x, p.y, margenTacto))
             }
             true
         }
