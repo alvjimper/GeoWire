@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "RadarDeTensiones"
+rootProject.name = "GeoWire"
 include(":app")

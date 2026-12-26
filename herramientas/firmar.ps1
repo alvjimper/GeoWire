@@ -7,12 +7,12 @@ $android = Join-Path $env:USERPROFILE 'Android'
 $env:JAVA_HOME = Join-Path $android 'jdk'
 $clave = Join-Path $env:USERPROFILE 'Claves\radar-tensiones.jks'
 $sinFirmar = Join-Path $raiz 'app\build\outputs\apk\release\app-release.apk'
-$final = Join-Path $raiz 'entrega\radar-de-tensiones.apk'
+$final = Join-Path $raiz 'entrega\geowire.apk'
 
 if (-not (Test-Path $clave)) {
     New-Item -ItemType Directory -Force (Split-Path $clave) | Out-Null
     Write-Host "`nCreo tu clave de firma. Elige una contraseña de 6 caracteres o más y apúntala: no se puede recuperar.`n"
-    & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -keystore $clave -storetype PKCS12 -alias radar -keyalg RSA -keysize 4096 -validity 20000 -dname 'CN=Radar de tensiones'
+    & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -keystore $clave -storetype PKCS12 -alias radar -keyalg RSA -keysize 4096 -validity 20000 -dname 'CN=GeoWire'
     if ($LASTEXITCODE -ne 0) { throw 'No se ha creado la clave.' }
 }
 Push-Location $raiz

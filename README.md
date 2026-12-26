@@ -1,4 +1,4 @@
-# Radar de tensiones
+# GeoWire
 
 App Android personal y no comercial para un Pixel 10 Pro. Muestra en un mapamundi dónde hay tensión geopolítica y por qué, con la fuente y la fecha de cada dato.
 
@@ -12,7 +12,7 @@ El móvil pide los datos directamente a cada fuente. No hay servidor, cuentas, c
 
        powershell -ExecutionPolicy Bypass -File herramientas\firmar.ps1 -Instalar
 
-La primera vez crea tu clave de firma y te pide una contraseña. El APK queda en `entrega\radar-de-tensiones.apk`; también puedes copiarlo al móvil y abrirlo allí.
+La primera vez crea tu clave de firma y te pide una contraseña. El APK queda en `entrega\geowire.apk`; también puedes copiarlo al móvil y abrirlo allí.
 
 Si el móvil tiene una versión de pruebas, Android rechaza el cambio de firma. Desinstálala una vez y repite. Los datos se vuelven a descargar.
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Radar de tensiones</string>
+    <string name="app_name">GeoWire</string>
     <string name="datos_hasta">Conflictos hasta el %1$s</string>
     <string name="cerrar">Cerrar</string>
     <string name="isobaras_lectura">Cada color tiene sus propias curvas. Las curvas muestran densidad de eventos: cuantos más anillos y más juntos, más eventos mortales, o más graves, se han registrado en esa zona. Las curvas no siguen las fronteras ni miden la tensión de un país. Al acercar el mapa aparece cada evento, con un tamaño según sus muertes.</string>
